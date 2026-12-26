@@ -1,4 +1,114 @@
 
+# ----------------------------------
+# PREMIUM AGROVISION AI DESIGN
+# ----------------------------------
+
+st.markdown("""
+<style>
+
+/* Main application */
+.stApp {
+    background-color: #F5F7F1;
+    color: #203A2E;
+}
+
+/* Main content typography */
+[data-testid="stAppViewContainer"] .main,
+[data-testid="stAppViewContainer"] .main * {
+    color: #203A2E;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #173F32;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
+}
+
+/* Main title */
+.main-title {
+    font-size: 42px;
+    font-weight: 800;
+    color: #173F32 !important;
+    letter-spacing: -1px;
+}
+
+/* Subtitle */
+.subtitle {
+    color: #64766B !important;
+    font-size: 16px;
+}
+
+/* Section headings */
+h1, h2, h3, h4 {
+    color: #173F32 !important;
+}
+
+/* Paragraphs */
+p, label, li {
+    color: #344C3E !important;
+}
+
+/* Upload widget */
+[data-testid="stFileUploader"] {
+    background: #E8EFE6;
+    border: 1px dashed #91AD96;
+    border-radius: 14px;
+    padding: 15px;
+}
+
+/* Buttons */
+.stButton > button {
+    background-color: #287A54;
+    color: white !important;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background-color: #173F32;
+    color: white !important;
+    border: none;
+}
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background: #FFFFFF;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #DCE7DC;
+}
+
+/* Dataframes */
+[data-testid="stDataFrame"] {
+    background: white;
+    border-radius: 12px;
+}
+
+/* Download buttons */
+.stDownloadButton > button {
+    background: #173F32;
+    color: white !important;
+    border-radius: 10px;
+}
+
+/* Alerts */
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+/* Dividers */
+hr {
+    border-color: #D5E1D5;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 import streamlit as st
 import torch
 import pandas as pd

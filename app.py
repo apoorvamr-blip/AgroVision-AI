@@ -10,6 +10,1000 @@ from deep_translator import MyMemoryTranslator
 from datetime import datetime
 
 
+# ============================================================
+# AGROVISION AI 2.0
+# AI-powered Plant Disease Screening and Farmer Advisory
+# ============================================================
+
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+import hashlib
+from io import BytesIO
+from datetime import datetime
+
+from PIL import Image, UnidentifiedImageError
+from transformers import pipeline
+
+
+# ============================================================
+# 1. CONFIGURATION
+# ============================================================
+
+st.set_page_config(
+    page_title="AgroVision AI",
+    page_icon="🌿",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+MODEL_ID = "neghani/plantvillage-mobilenetv2"
+CONFIDENCE_THRESHOLD = 0.50
+MAX_IMAGE_SIZE_MB = 10
+
+
+# ============================================================
+# 2. CUSTOM DESIGN
+# ============================================================
+
+st.markdown("""
+<style>
+
+.stApp {
+    background: #F4F7F1;
+}
+
+[data-testid="stHeader"] {
+    background: #F4F7F1;
+}
+
+[data-testid="stSidebar"] {
+    background: #173F32;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
+}
+
+.main-title {
+    font-size: 42px;
+    font-weight: 800;
+    color: #173F32;
+    letter-spacing: -1px;
+    margin-bottom: 0;
+}
+
+.subtitle {
+    color: #64766B;
+    font-size: 16px;
+    margin-top: 4px;
+    margin-bottom: 22px;
+}
+
+.section-title {
+    font-size: 23px;
+    font-weight: 750;
+    color: #173F32;
+}
+
+[data-testid="stMetric"] {
+    background: #FFFFFF;
+    border: 1px solid #DCE7DC;
+    padding: 17px;
+    border-radius: 14px;
+}
+
+[data-testid="stFileUploader"] {
+    background: #FFFFFF;
+    border: 1px dashed #8BA994;
+    border-radius: 14px;
+    padding: 14px;
+}
+
+.stButton > button {
+    background: #287A54;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 650;
+    min-height: 43px;
+}
+
+.stButton > button:hover {
+    background: #173F32;
+    color: white;
+}
+
+.stDownloadButton > button {
+    background: #173F32;
+    color: white;
+    border-radius: 10px;
+}
+
+div[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+.footer {
+    color: #718078;
+    font-size: 12px;
+    text-align: center;
+    padding: 20px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# ============================================================
+# 3. SESSION STATE
+# ============================================================
+
+if "history" not in st.session_state:
+    st.session_state.history = []
+
+if "diagnosis" not in st.session_state:
+    st.session_state.diagnosis = None
+
+if "last_image_hash" not in st.session_state:
+    st.session_state.last_image_hash = None
+
+
+# ============================================================
+# 4. LOAD MODEL
+# ============================================================
+
+@st.cache_resource(show_spinner=False)
+def load_model():
+
+    # CPU inference is more compatible with Streamlit Cloud.
+    classifier = pipeline(
+        task="image-classification",
+        model=MODEL_ID,
+        revision="main",
+        device=-1
+    )
+
+    return classifier
+
+
+# ============================================================
+# 5. IMAGE VALIDATION
+# ============================================================
+
+def validate_image(image_bytes):
+
+    if len(image_bytes) > MAX_IMAGE_SIZE_MB * 1024 * 1024:
+        return False, "Image exceeds the 10 MB upload limit."
+
+    try:
+        image = Image.open(BytesIO(image_bytes))
+        image.verify()
+
+        image = Image.open(BytesIO(image_bytes)).convert("RGB")
+
+        width, height = image.size
+
+        if width < 128 or height < 128:
+            return False, "Image resolution is too small. Upload a clearer image."
+
+        if width > 8000 or height > 8000:
+            return False, "Image dimensions are too large."
+
+        return True, image
+
+    except (UnidentifiedImageError, OSError, ValueError):
+        return False, "The uploaded file is not a valid image."
+
+
+# ============================================================
+# 6. PREDICTION LABEL PROCESSING
+# ============================================================
+
+def parse_prediction(label):
+
+    parts = label.split("___", 1)
+
+    if len(parts) == 2:
+        crop = parts[0].replace("_", " ")
+        condition = parts[1].replace("_", " ")
+    else:
+        crop = "Unknown crop"
+        condition = label.replace("_", " ")
+
+    return crop.title(), condition.title()
+
+
+# ============================================================
+# 7. OFFLINE MULTILINGUAL ADVISORY
+# ============================================================
+
+# These translations are stored locally.
+# They do not depend on Google or MyMemory.
+
+ADVISORY_TEXT = {
+
+    "English": {
+
+        "disease_title": "Possible plant disease detected",
+
+        "disease_description":
+        "The AI model has identified a possible plant health condition. "
+        "This is a preliminary image-based prediction, not a confirmed diagnosis.",
+
+        "healthy_title": "Healthy classification",
+
+        "healthy_description":
+        "The AI model has classified this leaf as healthy. "
+        "Continue regular crop monitoring because early symptoms may not be visible.",
+
+        "actions": [
+            "Inspect both sides of the leaves regularly.",
+            "Avoid excessive irrigation and prolonged leaf wetness.",
+            "Maintain appropriate spacing and air circulation.",
+            "Remove severely affected plant material where appropriate.",
+            "Consult a local agricultural expert before applying treatments."
+        ],
+
+        "healthy_actions": [
+            "Continue regular crop monitoring.",
+            "Maintain balanced irrigation.",
+            "Provide suitable plant nutrition.",
+            "Inspect new leaves for emerging symptoms."
+        ],
+
+        "disclaimer":
+        "AI predictions are preliminary. Confirm the condition with a qualified agricultural expert."
+    },
+
+    "Hindi": {
+
+        "disease_title": "पौधे में संभावित रोग की पहचान",
+
+        "disease_description":
+        "AI मॉडल ने पौधे के स्वास्थ्य से जुड़ी एक संभावित समस्या की पहचान की है। "
+        "यह केवल तस्वीर पर आधारित प्रारंभिक अनुमान है, निश्चित निदान नहीं।",
+
+        "healthy_title": "पत्ती स्वस्थ वर्गीकृत की गई",
+
+        "healthy_description":
+        "AI मॉडल ने इस पत्ती को स्वस्थ वर्गीकृत किया है। "
+        "नियमित रूप से फसल की निगरानी करते रहें क्योंकि शुरुआती लक्षण दिखाई नहीं भी दे सकते हैं।",
+
+        "actions": [
+            "पत्तियों के दोनों तरफ नियमित रूप से जांच करें।",
+            "अधिक सिंचाई और पत्तियों पर लंबे समय तक नमी रहने से बचें।",
+            "पौधों के बीच उचित दूरी और हवा का संचार बनाए रखें।",
+            "जहां उचित हो, गंभीर रूप से प्रभावित पौधों के हिस्सों को हटा दें।",
+            "उपचार करने से पहले स्थानीय कृषि विशेषज्ञ से सलाह लें।"
+        ],
+
+        "healthy_actions": [
+            "फसल की नियमित निगरानी करते रहें।",
+            "संतुलित सिंचाई बनाए रखें।",
+            "पौधों को उचित पोषण दें।",
+            "नई पत्तियों में लक्षणों की जांच करें।"
+        ],
+
+        "disclaimer":
+        "AI का परिणाम केवल प्रारंभिक अनुमान है। योग्य कृषि विशेषज्ञ से इसकी पुष्टि करें।"
+    },
+
+    "Kannada": {
+
+        "disease_title": "ಸಸ್ಯದಲ್ಲಿ ಸಂಭವನೀಯ ರೋಗ ಪತ್ತೆ",
+
+        "disease_description":
+        "AI ಮಾದರಿಯು ಸಸ್ಯದ ಆರೋಗ್ಯಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಸಂಭವನೀಯ ಸಮಸ್ಯೆಯನ್ನು ಗುರುತಿಸಿದೆ. "
+        "ಇದು ಚಿತ್ರದ ಆಧಾರದ ಮೇಲಿನ ಪ್ರಾಥಮಿಕ ಊಹೆ ಮಾತ್ರ, ಖಚಿತ ರೋಗನಿರ್ಣಯವಲ್ಲ.",
+
+        "healthy_title": "ಸಸ್ಯದ ಎಲೆ ಆರೋಗ್ಯಕರವಾಗಿದೆ ಎಂದು ವರ್ಗೀಕರಿಸಲಾಗಿದೆ",
+
+        "healthy_description":
+        "AI ಮಾದರಿಯು ಈ ಎಲೆಯನ್ನು ಆರೋಗ್ಯಕರವೆಂದು ವರ್ಗೀಕರಿಸಿದೆ. "
+        "ಆರಂಭಿಕ ಲಕ್ಷಣಗಳು ಕಾಣಿಸದಿರಬಹುದು, ಆದ್ದರಿಂದ ಬೆಳೆಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ.",
+
+        "actions": [
+            "ಎಲೆಗಳ ಎರಡೂ ಬದಿಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ.",
+            "ಅತಿಯಾದ ನೀರಾವರಿ ಮತ್ತು ಎಲೆಗಳ ಮೇಲೆ ದೀರ್ಘಕಾಲ ತೇವಾಂಶ ಇರುವುದನ್ನು ತಪ್ಪಿಸಿ.",
+            "ಸಸ್ಯಗಳ ನಡುವೆ ಸರಿಯಾದ ಅಂತರ ಮತ್ತು ಗಾಳಿಯ ಸಂಚಾರವನ್ನು ಕಾಪಾಡಿ.",
+            "ಅಗತ್ಯವಿದ್ದಲ್ಲಿ ತೀವ್ರವಾಗಿ ಬಾಧಿತ ಸಸ್ಯ ಭಾಗಗಳನ್ನು ತೆಗೆದುಹಾಕಿ.",
+            "ಚಿಕಿತ್ಸೆ ನೀಡುವ ಮೊದಲು ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ."
+        ],
+
+        "healthy_actions": [
+            "ಬೆಳೆಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ.",
+            "ಸಮತೋಲಿತ ನೀರಾವರಿಯನ್ನು ಕಾಪಾಡಿ.",
+            "ಸಸ್ಯಗಳಿಗೆ ಸೂಕ್ತ ಪೋಷಕಾಂಶಗಳನ್ನು ಒದಗಿಸಿ.",
+            "ಹೊಸ ಎಲೆಗಳಲ್ಲಿ ರೋಗಲಕ್ಷಣಗಳನ್ನು ಗಮನಿಸಿ."
+        ],
+
+        "disclaimer":
+        "AI ಫಲಿತಾಂಶವು ಪ್ರಾಥಮಿಕ ಊಹೆ ಮಾತ್ರ. ಅರ್ಹ ಕೃಷಿ ತಜ್ಞರಿಂದ ದೃಢೀಕರಿಸಿಕೊಳ್ಳಿ."
+    }
+}
+
+
+def get_advisory(condition, language):
+
+    content = ADVISORY_TEXT[language]
+
+    is_healthy = "healthy" in condition.lower()
+
+    if is_healthy:
+
+        return {
+            "title": content["healthy_title"],
+            "description": content["healthy_description"],
+            "actions": content["healthy_actions"],
+            "disclaimer": content["disclaimer"]
+        }
+
+    return {
+        "title": content["disease_title"],
+        "description": content["disease_description"],
+        "actions": content["actions"],
+        "disclaimer": content["disclaimer"]
+    }
+
+
+# ============================================================
+# 8. GENERATE REPORT
+# ============================================================
+
+def generate_report(result, language):
+
+    advisory = get_advisory(
+        result["condition"],
+        language
+    )
+
+    report = f"""
+AGROVISION AI
+PLANT HEALTH SCREENING REPORT
+
+Date:
+{result["date"]}
+
+------------------------------------
+
+CROP
+{result["crop"]}
+
+PREDICTED CONDITION
+{result["condition"]}
+
+MODEL CONFIDENCE
+{result["confidence"]:.2f}%
+
+------------------------------------
+
+ADVISORY LANGUAGE
+{language}
+
+{advisory["title"]}
+
+{advisory["description"]}
+
+RECOMMENDED ACTIONS
+
+"""
+
+    for action in advisory["actions"]:
+        report += "- " + action + "\n"
+
+    report += f"""
+
+DISCLAIMER
+
+{advisory["disclaimer"]}
+
+The model is based on PlantVillage categories.
+Its predictions may not generalise to all real-world
+field conditions.
+
+This report is intended for preliminary screening only.
+"""
+
+    return report
+
+
+# ============================================================
+# 9. SIDEBAR NAVIGATION
+# ============================================================
+
+with st.sidebar:
+
+    st.markdown("# 🌿 AgroVision AI")
+
+    st.caption("Intelligent Crop Health Monitoring")
+
+    st.divider()
+
+    page = st.radio(
+        "NAVIGATION",
+        [
+            "Dashboard",
+            "Disease Detection",
+            "Scan History",
+            "About"
+        ]
+    )
+
+    st.divider()
+
+    st.markdown("### SYSTEM")
+
+    st.caption("Architecture: MobileNetV2")
+    st.caption("Known classes: 38")
+    st.caption("Crop categories: 14")
+    st.caption("Inference: CPU")
+
+    st.divider()
+
+    st.caption("Academic PBL Prototype")
+
+
+# ============================================================
+# 10. APPLICATION HEADER
+# ============================================================
+
+st.markdown(
+    '<div class="main-title">AgroVision AI</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="subtitle">'
+    'AI-powered plant disease screening and multilingual farmer advisory'
+    '</div>',
+    unsafe_allow_html=True
+)
+
+st.divider()
+
+
+# ============================================================
+# 11. DASHBOARD
+# ============================================================
+
+if page == "Dashboard":
+
+    st.markdown("## Overview")
+
+    history = st.session_state.history
+
+    total_scans = len(history)
+
+    if total_scans > 0:
+
+        history_df = pd.DataFrame(history)
+
+        unique_crops = history_df["Crop"].nunique()
+
+        disease_scans = (
+            history_df["Condition"]
+            .str.lower()
+            .str.contains("healthy")
+            .eq(False)
+            .sum()
+        )
+
+        average_confidence = history_df["Confidence (%)"].mean()
+
+    else:
+
+        unique_crops = 0
+        disease_scans = 0
+        average_confidence = 0
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric("Total scans", total_scans)
+    c2.metric("Crops identified", unique_crops)
+    c3.metric("Possible disease scans", disease_scans)
+    c4.metric("Average confidence", f"{average_confidence:.1f}%")
+
+    st.divider()
+
+    left, right = st.columns(2)
+
+    with left:
+
+        st.markdown("### Recent activity")
+
+        if total_scans == 0:
+
+            st.info("Your scan activity will appear here.")
+
+        else:
+
+            st.dataframe(
+                history_df.tail(5).iloc[::-1],
+                use_container_width=True,
+                hide_index=True
+            )
+
+    with right:
+
+        st.markdown("### Crop distribution")
+
+        if total_scans == 0:
+
+            st.info("No crop data available yet.")
+
+        else:
+
+            crop_counts = (
+                history_df["Crop"]
+                .value_counts()
+                .reset_index()
+            )
+
+            crop_counts.columns = ["Crop", "Scans"]
+
+            fig = px.pie(
+                crop_counts,
+                names="Crop",
+                values="Scans",
+                hole=0.55
+            )
+
+            fig.update_layout(
+                paper_bgcolor="#F4F7F1",
+                font_color="#173F32",
+                margin=dict(t=20, b=20, l=10, r=10)
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+    st.divider()
+
+    st.markdown("### Get started")
+
+    st.write(
+        "Upload a clear leaf photograph to identify a possible "
+        "plant health condition and generate a farmer advisory."
+    )
+
+    if st.button("Start disease detection", type="primary"):
+        st.session_state.navigate_to_detection = True
+        st.rerun()
+
+
+# ============================================================
+# 12. DISEASE DETECTION
+# ============================================================
+
+elif page == "Disease Detection":
+
+    st.markdown("## 🌱 Plant Disease Detection")
+
+    left, right = st.columns(
+        [1, 1.25],
+        gap="large"
+    )
+
+    with left:
+
+        st.markdown("### Upload leaf image")
+
+        uploaded_file = st.file_uploader(
+            "Choose a JPG or PNG image",
+            type=["jpg", "jpeg", "png"],
+            help="Upload one clear leaf photograph, preferably in daylight."
+        )
+
+        image = None
+        image_bytes = None
+        image_hash = None
+
+        if uploaded_file is not None:
+
+            image_bytes = uploaded_file.getvalue()
+
+            valid, validation_result = validate_image(image_bytes)
+
+            if valid:
+
+                image = validation_result
+
+                image_hash = hashlib.sha256(
+                    image_bytes
+                ).hexdigest()
+
+                st.image(
+                    image,
+                    caption="Uploaded leaf image",
+                    use_container_width=True
+                )
+
+            else:
+
+                st.error(validation_result)
+
+        analyse = st.button(
+            "🔍 Analyse plant",
+            type="primary",
+            use_container_width=True,
+            disabled=image is None
+        )
+
+        st.caption(
+            "For best results, use a single leaf, clear focus, "
+            "natural light and a visible leaf surface."
+        )
+
+    # ----------------------------------------
+    # PREDICTION
+    # ----------------------------------------
+
+    if analyse and image is not None:
+
+        try:
+
+            with st.spinner(
+                "Loading AI model and analysing the leaf..."
+            ):
+
+                classifier = load_model()
+
+                predictions = classifier(
+                    image,
+                    top_k=3
+                )
+
+            best = predictions[0]
+
+            crop, condition = parse_prediction(
+                best["label"]
+            )
+
+            confidence = best["score"] * 100
+
+            now = datetime.now().strftime(
+                "%d-%m-%Y %H:%M:%S"
+            )
+
+            result = {
+                "crop": crop,
+                "condition": condition,
+                "confidence": confidence,
+                "predictions": predictions,
+                "date": now,
+                "image_hash": image_hash
+            }
+
+            st.session_state.diagnosis = result
+
+            # Avoid duplicate history entries on reruns.
+            if image_hash != st.session_state.last_image_hash:
+
+                st.session_state.history.append({
+                    "Date": now,
+                    "Crop": crop,
+                    "Condition": condition,
+                    "Confidence (%)": round(confidence, 2)
+                })
+
+                st.session_state.last_image_hash = image_hash
+
+            st.success("Image analysis completed.")
+
+        except Exception as error:
+
+            st.error("The AI model could not analyse this image.")
+
+            with st.expander("Technical details"):
+                st.exception(error)
+
+    # ----------------------------------------
+    # DIAGNOSIS DISPLAY
+    # ----------------------------------------
+
+    with right:
+
+        st.markdown("### AI diagnosis")
+
+        result = st.session_state.diagnosis
+
+        if result is None:
+
+            st.info(
+                "Your diagnosis will appear here after image analysis."
+            )
+
+        else:
+
+            crop = result["crop"]
+            condition = result["condition"]
+            confidence = result["confidence"]
+
+            m1, m2 = st.columns(2)
+
+            m1.metric("Identified crop", crop)
+
+            m2.metric(
+                "Model confidence",
+                f"{confidence:.1f}%"
+            )
+
+            st.markdown("### Predicted condition")
+
+            st.subheader(condition)
+
+            if confidence < CONFIDENCE_THRESHOLD:
+
+                st.warning(
+                    "The model is uncertain about this image. "
+                    "Please upload a clearer photograph or seek expert confirmation."
+                )
+
+            else:
+
+                st.info(
+                    "The model has returned a prediction above the "
+                    "configured screening threshold. This is not a confirmed diagnosis."
+                )
+
+            # CONFIDENCE CHART
+
+            import plotly.graph_objects as go
+
+            gauge = go.Figure(
+                go.Indicator(
+                    mode="gauge+number",
+                    value=confidence,
+                    number={"suffix": "%"},
+                    title={"text": "Prediction confidence"},
+                    gauge={
+                        "axis": {"range": [0, 100]},
+                        "bar": {"color": "#287A54"},
+                        "steps": [
+                            {
+                                "range": [0, 50],
+                                "color": "#F5D9D2"
+                            },
+                            {
+                                "range": [50, 75],
+                                "color": "#F4E8BD"
+                            },
+                            {
+                                "range": [75, 100],
+                                "color": "#DCEBDD"
+                            }
+                        ]
+                    }
+                )
+            )
+
+            gauge.update_layout(
+                height=250,
+                paper_bgcolor="#F4F7F1",
+                font_color="#173F32",
+                margin=dict(t=40, b=10, l=20, r=20)
+            )
+
+            st.plotly_chart(
+                gauge,
+                use_container_width=True
+            )
+
+            # TOP THREE PREDICTIONS
+
+            st.markdown("### Alternative predictions")
+
+            rows = []
+
+            for item in result["predictions"]:
+
+                predicted_crop, predicted_condition = (
+                    parse_prediction(item["label"])
+                )
+
+                rows.append({
+                    "Crop": predicted_crop,
+                    "Condition": predicted_condition,
+                    "Confidence (%)": round(
+                        item["score"] * 100,
+                        2
+                    )
+                })
+
+            st.dataframe(
+                pd.DataFrame(rows),
+                use_container_width=True,
+                hide_index=True
+            )
+
+            # --------------------------------
+            # MULTILINGUAL ADVISORY
+            # --------------------------------
+
+            st.divider()
+
+            st.markdown("### 🌾 Farmer advisory")
+
+            language = st.selectbox(
+                "Choose advisory language",
+                ["English", "Hindi", "Kannada"],
+                key="farmer_language"
+            )
+
+            advisory = get_advisory(
+                condition,
+                language
+            )
+
+            st.success(advisory["title"])
+
+            st.write(advisory["description"])
+
+            st.markdown("#### Recommended actions")
+
+            for action in advisory["actions"]:
+                st.markdown(f"- {action}")
+
+            st.caption(advisory["disclaimer"])
+
+            # REPORT
+
+            report = generate_report(
+                result,
+                language
+            )
+
+            st.download_button(
+                "⬇️ Download diagnosis report",
+                data=report,
+                file_name="AgroVision_Diagnosis_Report.txt",
+                mime="text/plain",
+                use_container_width=True
+            )
+
+
+# ============================================================
+# 13. SCAN HISTORY
+# ============================================================
+
+elif page == "Scan History":
+
+    st.markdown("## 📊 Scan history")
+
+    if not st.session_state.history:
+
+        st.info(
+            "No scans have been recorded in this session."
+        )
+
+    else:
+
+        history_df = pd.DataFrame(
+            st.session_state.history
+        )
+
+        st.dataframe(
+            history_df.iloc[::-1],
+            use_container_width=True,
+            hide_index=True
+        )
+
+        c1, c2 = st.columns(2)
+
+        c1.metric(
+            "Total scans",
+            len(history_df)
+        )
+
+        c2.metric(
+            "Unique crops",
+            history_df["Crop"].nunique()
+        )
+
+        st.download_button(
+            "⬇️ Export scan history",
+            data=history_df.to_csv(index=False),
+            file_name="AgroVision_Scan_History.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+        if st.button("Clear scan history"):
+
+            st.session_state.history = []
+            st.session_state.diagnosis = None
+            st.session_state.last_image_hash = None
+
+            st.rerun()
+
+
+# ============================================================
+# 14. ABOUT
+# ============================================================
+
+elif page == "About":
+
+    st.markdown("## About AgroVision AI")
+
+    st.write("""
+    AgroVision AI is an AI-powered plant disease screening
+    and farmer advisory application.
+
+    It uses a MobileNetV2 image classification model to
+    analyse plant leaf photographs and identify possible
+    crop health conditions.
+    """)
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Known classes", "38")
+    c2.metric("Crop categories", "14")
+    c3.metric("Architecture", "MobileNetV2")
+
+    st.divider()
+
+    st.markdown("### Main capabilities")
+
+    st.markdown("""
+    - Plant leaf image classification
+    - Top-three prediction display
+    - Prediction confidence visualisation
+    - Crop identification
+    - Offline multilingual farmer advisory
+    - English, Hindi and Kannada support
+    - Downloadable diagnosis reports
+    - Scan history and analytics
+    """)
+
+    st.divider()
+
+    st.markdown("### Technology stack")
+
+    st.write("""
+    Python, PyTorch, Hugging Face Transformers,
+    MobileNetV2, Streamlit, Pandas, Plotly and Pillow.
+    """)
+
+    st.markdown("### Model source")
+
+    st.markdown(
+        "[neghani/plantvillage-mobilenetv2]"
+        "(https://huggingface.co/neghani/plantvillage-mobilenetv2)"
+    )
+
+    st.warning("""
+    IMPORTANT LIMITATION
+
+    The model is trained primarily on PlantVillage-style
+    images. Performance on real-world field photographs
+    can be substantially lower.
+
+    The application is a preliminary screening prototype,
+    not a validated agricultural diagnostic system.
+
+    Confirm suspected diseases with a qualified agricultural
+    expert before applying treatments.
+    """)
+
+
+# ============================================================
+# 15. FOOTER
+# ============================================================
+
+st.divider()
+
+st.markdown("""
+<div class="footer">
+    🌿 AgroVision AI 2.0 |
+    Intelligent Crop Health Monitoring |
+    Academic PBL Prototype
+</div>
+""", unsafe_allow_html=True)
+
 # =========================================================
 # 1. PAGE CONFIGURATION
 # =========================================================

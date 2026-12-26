@@ -37,7 +37,6 @@ st.markdown("""
     background-color: #F5F7F1;
 }
 
-/* Main content */
 [data-testid="stAppViewContainer"] {
     background-color: #F5F7F1;
 }
@@ -46,7 +45,7 @@ st.markdown("""
     background-color: #F5F7F1;
 }
 
-/* Headings */
+/* Main headings */
 [data-testid="stMain"] h1,
 [data-testid="stMain"] h2,
 [data-testid="stMain"] h3,
@@ -75,7 +74,7 @@ st.markdown("""
     background-color: #F5F7F1;
 }
 
-/* Title */
+/* Main title */
 .main-title {
     color: #173F32 !important;
     font-size: 43px;
@@ -180,7 +179,7 @@ hr {
 
 
 # =========================================================
-# 3. MODEL LOADING
+# 3. LOAD AI MODEL
 # =========================================================
 
 @st.cache_resource(show_spinner=False)
@@ -379,7 +378,12 @@ def get_advisory(condition):
     return DEFAULT_ADVISORY
 
 
-def translate_text(text, language):
+# =========================================================
+# 6. BATCH TRANSLATION WITH CACHING
+# =========================================================
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def translate_advisory(description, actions, language):
 
     language_codes = {
         "English": "en",
@@ -387,16 +391,33 @@ def translate_text(text, language):
         "Kannada": "kn"
     }
 
+    if language == "English":
+        return description, list(actions)
+
     target = language_codes[language]
 
-    if target == "en":
-        return text
+    # Combine description and actions into one batch
+    texts = [description] + list(actions)
 
-    return GoogleTranslator(
+    translator = GoogleTranslator(
         source="auto",
         target=target
-    ).translate(text)
+    )
 
+    translated = translator.translate_batch(texts)
+
+    if not translated or len(translated) != len(texts):
+        raise ValueError("Incomplete translation received.")
+
+    translated_description = translated[0]
+    translated_actions = translated[1:]
+
+    return translated_description, translated_actions
+
+
+# =========================================================
+# 7. GENERATE DIAGNOSIS REPORT
+# =========================================================
 
 def create_report(crop, condition, confidence, advice):
 
@@ -452,7 +473,7 @@ plant treatment decisions.
 
 
 # =========================================================
-# 6. SESSION STATE
+# 8. SESSION STATE
 # =========================================================
 
 if "history" not in st.session_state:
@@ -463,7 +484,7 @@ if "diagnosis" not in st.session_state:
 
 
 # =========================================================
-# 7. SIDEBAR
+# 9. SIDEBAR
 # =========================================================
 
 with st.sidebar:
@@ -497,7 +518,7 @@ with st.sidebar:
 
 
 # =========================================================
-# 8. MAIN HEADER
+# 10. MAIN HEADER
 # =========================================================
 
 st.markdown(
@@ -516,12 +537,15 @@ st.divider()
 
 
 # =========================================================
-# 9. DISEASE DETECTION
+# 11. DISEASE DETECTION
 # =========================================================
 
 if page == "Disease Detection":
 
-    left, right = st.columns([1, 1.3], gap="large")
+    left, right = st.columns(
+        [1, 1.3],
+        gap="large"
+    )
 
     with left:
 
@@ -569,14 +593,16 @@ if page == "Disease Detection":
         )
 
     # -----------------------------------------
-    # RUN PREDICTION ONLY WHEN BUTTON IS CLICKED
+    # RUN PREDICTION
     # -----------------------------------------
 
     if analyse and image is not None:
 
         try:
 
-            with st.spinner("Loading AI model and analysing leaf..."):
+            with st.spinner(
+                "Loading AI model and analysing leaf..."
+            ):
 
                 classifier = load_model()
 
@@ -593,7 +619,6 @@ if page == "Disease Detection":
 
             advice = get_advisory(condition)
 
-            # Store result to survive Streamlit reruns
             st.session_state.diagnosis = {
                 "crop": crop,
                 "condition": condition,
@@ -602,7 +627,6 @@ if page == "Disease Detection":
                 "advice": advice
             }
 
-            # Save history only once per analysis
             st.session_state.history.append({
                 "Date": datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
                 "Crop": crop,
@@ -616,7 +640,7 @@ if page == "Disease Detection":
             st.exception(error)
 
     # -----------------------------------------
-    # DISPLAY STORED DIAGNOSIS
+    # DISPLAY DIAGNOSIS
     # -----------------------------------------
 
     with right:
@@ -711,7 +735,12 @@ if page == "Disease Detection":
                 paper_bgcolor="#F5F7F1",
                 plot_bgcolor="#F5F7F1",
                 font_color="#173F32",
-                margin=dict(t=45, b=10, l=25, r=25)
+                margin=dict(
+                    t=45,
+                    b=10,
+                    l=25,
+                    r=25
+                )
             )
 
             st.plotly_chart(
@@ -762,56 +791,46 @@ if page == "Disease Detection":
                 key="advisory_language"
             )
 
-            # English advisory
-            if language == "English":
+            try:
+
+                with st.spinner(
+                    f"Preparing advisory in {language}..."
+                ):
+
+                    translated_description, translated_actions = (
+                        translate_advisory(
+                            advice["description"],
+                            tuple(advice["actions"]),
+                            language
+                        )
+                    )
+
+                st.success(
+                    f"Advisory available in {language}"
+                )
 
                 st.markdown("#### Description")
 
-                st.write(advice["description"])
+                st.write(translated_description)
 
                 st.markdown("#### Recommended Actions")
 
-                for item in advice["actions"]:
+                for item in translated_actions:
                     st.markdown(f"- {item}")
 
-            # Hindi or Kannada translation
-            else:
+            except Exception as error:
 
-                try:
+                st.error(
+                    "Translation service is temporarily unavailable."
+                )
 
-                    with st.spinner(
-                        f"Translating advisory into {language}..."
-                    ):
+                st.caption(
+                    "The original English advisory remains available. "
+                    "Please try again later."
+                )
 
-                        translated_description = translate_text(
-                            advice["description"],
-                            language
-                        )
-
-                        translated_actions = [
-                            translate_text(item, language)
-                            for item in advice["actions"]
-                        ]
-
-                    st.markdown("#### Description")
-
-                    st.write(translated_description)
-
-                    st.markdown("#### Recommended Actions")
-
-                    for item in translated_actions:
-                        st.markdown(f"- {item}")
-
-                except Exception as error:
-
-                    st.error(
-                        f"Translation unavailable: {error}"
-                    )
-
-                    st.caption(
-                        "Please check your internet connection "
-                        "and try again."
-                    )
+                with st.expander("Technical details"):
+                    st.code(str(error))
 
             # -------------------------------------
             # DOWNLOAD REPORT
@@ -836,7 +855,7 @@ if page == "Disease Detection":
 
 
 # =========================================================
-# 10. SCAN HISTORY
+# 12. SCAN HISTORY
 # =========================================================
 
 elif page == "Scan History":
@@ -890,7 +909,7 @@ elif page == "Scan History":
 
 
 # =========================================================
-# 11. ABOUT THE PROJECT
+# 13. ABOUT THE PROJECT
 # =========================================================
 
 elif page == "About the Project":
@@ -957,7 +976,7 @@ elif page == "About the Project":
 
 
 # =========================================================
-# 12. FOOTER
+# 14. FOOTER
 # =========================================================
 
 st.divider()

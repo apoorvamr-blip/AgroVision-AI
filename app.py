@@ -22,22 +22,22 @@ st.set_page_config(
 )
 
 MODEL_ID = "neghani/plantvillage-mobilenetv2"
-CONFIDENCE_THRESHOLD = 0.50
+CONFIDENCE_THRESHOLD = 50
 
 
 # =========================================================
-# 2. PREMIUM UI DESIGN
+# 2. PREMIUM DESIGN
 # =========================================================
 
 st.markdown("""
 <style>
 
-/* Overall application */
+/* Main application */
 .stApp {
     background-color: #F5F7F1;
 }
 
-/* Main content area */
+/* Main content */
 [data-testid="stAppViewContainer"] {
     background-color: #F5F7F1;
 }
@@ -46,7 +46,7 @@ st.markdown("""
     background-color: #F5F7F1;
 }
 
-/* Main text */
+/* Headings */
 [data-testid="stMain"] h1,
 [data-testid="stMain"] h2,
 [data-testid="stMain"] h3,
@@ -54,6 +54,7 @@ st.markdown("""
     color: #173F32 !important;
 }
 
+/* Main text */
 [data-testid="stMain"] p,
 [data-testid="stMain"] label,
 [data-testid="stMain"] li {
@@ -66,7 +67,7 @@ st.markdown("""
 }
 
 [data-testid="stSidebar"] * {
-    color: #FFFFFF;
+    color: #FFFFFF !important;
 }
 
 /* Header */
@@ -74,9 +75,9 @@ st.markdown("""
     background-color: #F5F7F1;
 }
 
-/* Custom title */
+/* Title */
 .main-title {
-    color: #173F32;
+    color: #173F32 !important;
     font-size: 43px;
     font-weight: 800;
     letter-spacing: -1.5px;
@@ -84,14 +85,14 @@ st.markdown("""
 }
 
 .subtitle {
-    color: #64766B;
+    color: #64766B !important;
     font-size: 16px;
     margin-bottom: 25px;
 }
 
 /* Section headings */
 .section-heading {
-    color: #173F32;
+    color: #173F32 !important;
     font-size: 22px;
     font-weight: 700;
     margin-bottom: 15px;
@@ -106,16 +107,12 @@ st.markdown("""
     margin-bottom: 15px;
 }
 
-/* Upload area */
+/* Upload widget */
 [data-testid="stFileUploader"] {
     background-color: #FFFFFF;
     border: 1px dashed #8AA994;
     border-radius: 14px;
     padding: 15px;
-}
-
-[data-testid="stFileUploader"] section {
-    background-color: #FFFFFF;
 }
 
 /* Buttons */
@@ -131,7 +128,6 @@ st.markdown("""
 .stButton > button:hover {
     background-color: #173F32;
     color: #FFFFFF !important;
-    border: none;
 }
 
 /* Download buttons */
@@ -139,7 +135,6 @@ st.markdown("""
     background-color: #173F32;
     color: #FFFFFF !important;
     border-radius: 10px;
-    border: none;
     font-weight: 600;
 }
 
@@ -153,6 +148,17 @@ st.markdown("""
 
 /* Alerts */
 [data-testid="stAlert"] {
+    background-color: #E8EFE6 !important;
+    border-radius: 12px;
+}
+
+[data-testid="stAlert"] * {
+    color: #203A2E !important;
+}
+
+/* Dataframes */
+[data-testid="stDataFrame"] {
+    background-color: #FFFFFF;
     border-radius: 12px;
 }
 
@@ -174,7 +180,7 @@ hr {
 
 
 # =========================================================
-# 3. LOAD AI MODEL
+# 3. MODEL LOADING
 # =========================================================
 
 @st.cache_resource(show_spinner=False)
@@ -192,7 +198,7 @@ def load_model():
 
 
 # =========================================================
-# 4. DISEASE KNOWLEDGE DATABASE
+# 4. DISEASE ADVISORY DATABASE
 # =========================================================
 
 ADVISORY = {
@@ -309,6 +315,19 @@ ADVISORY = {
 }
 
 
+HEALTHY_ADVISORY = {
+    "description":
+    "The uploaded leaf has been classified as healthy by the AI model.",
+
+    "actions": [
+        "Continue regular plant monitoring.",
+        "Maintain balanced irrigation.",
+        "Provide appropriate plant nutrition.",
+        "Inspect crops regularly for new symptoms."
+    ]
+}
+
+
 DEFAULT_ADVISORY = {
     "description":
     "The AI model has identified a possible plant health "
@@ -320,19 +339,6 @@ DEFAULT_ADVISORY = {
         "Maintain suitable irrigation and plant spacing.",
         "Remove severely damaged plant material where appropriate.",
         "Consult a local agricultural expert before treatment."
-    ]
-}
-
-
-HEALTHY_ADVISORY = {
-    "description":
-    "The uploaded leaf has been classified as healthy by the AI model.",
-
-    "actions": [
-        "Continue regular plant monitoring.",
-        "Maintain balanced irrigation.",
-        "Provide appropriate plant nutrition.",
-        "Inspect crops regularly for new symptoms."
     ]
 }
 
@@ -424,7 +430,7 @@ GENERAL FARMER ADVISORY
 """
 
     for item in advice["actions"]:
-        report += f"\n- {item}"
+        report += "\n- " + item
 
     report += """
 
@@ -446,16 +452,25 @@ plant treatment decisions.
 
 
 # =========================================================
-# 6. SIDEBAR
+# 6. SESSION STATE
+# =========================================================
+
+if "history" not in st.session_state:
+    st.session_state.history = []
+
+if "diagnosis" not in st.session_state:
+    st.session_state.diagnosis = None
+
+
+# =========================================================
+# 7. SIDEBAR
 # =========================================================
 
 with st.sidebar:
 
     st.markdown("# 🌿 AgroVision AI")
 
-    st.markdown(
-        "Intelligent Crop Health Monitoring"
-    )
+    st.caption("Intelligent Crop Health Monitoring")
 
     st.markdown("---")
 
@@ -472,8 +487,8 @@ with st.sidebar:
 
     st.markdown("### SYSTEM INFORMATION")
 
-    st.caption("AI Architecture: MobileNetV2")
-    st.caption("Dataset categories: 38")
+    st.caption("Architecture: MobileNetV2")
+    st.caption("Classification categories: 38")
     st.caption("Crop types: 14")
 
     st.markdown("---")
@@ -482,7 +497,7 @@ with st.sidebar:
 
 
 # =========================================================
-# 7. MAIN HEADER
+# 8. MAIN HEADER
 # =========================================================
 
 st.markdown(
@@ -501,20 +516,19 @@ st.divider()
 
 
 # =========================================================
-# 8. DISEASE DETECTION
+# 9. DISEASE DETECTION
 # =========================================================
 
 if page == "Disease Detection":
 
-    left, right = st.columns(
-        [1, 1.3],
-        gap="large"
-    )
+    left, right = st.columns([1, 1.3], gap="large")
 
     with left:
 
         st.markdown(
-            '<div class="section-heading">🌱 Upload Leaf Image</div>',
+            '<div class="section-heading">'
+            '🌱 Upload Leaf Image'
+            '</div>',
             unsafe_allow_html=True
         )
 
@@ -535,7 +549,7 @@ if page == "Disease Detection":
                 st.image(
                     image,
                     caption="Uploaded plant leaf",
-                    use_container_width=True
+                    width="stretch"
                 )
 
             except Exception:
@@ -545,290 +559,291 @@ if page == "Disease Detection":
         analyse = st.button(
             "🔍 Analyse Plant",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             disabled=image is None
         )
 
         st.caption(
-            "For better results, upload a clear, well-lit image "
-            "of a single leaf."
+            "For better results, upload a clear, well-lit "
+            "image of a single leaf."
         )
+
+    # -----------------------------------------
+    # RUN PREDICTION ONLY WHEN BUTTON IS CLICKED
+    # -----------------------------------------
+
+    if analyse and image is not None:
+
+        try:
+
+            with st.spinner("Loading AI model and analysing leaf..."):
+
+                classifier = load_model()
+
+                predictions = classifier(
+                    image,
+                    top_k=3
+                )
+
+            best = predictions[0]
+
+            crop, condition = parse_prediction(best["label"])
+
+            confidence = best["score"] * 100
+
+            advice = get_advisory(condition)
+
+            # Store result to survive Streamlit reruns
+            st.session_state.diagnosis = {
+                "crop": crop,
+                "condition": condition,
+                "confidence": confidence,
+                "predictions": predictions,
+                "advice": advice
+            }
+
+            # Save history only once per analysis
+            st.session_state.history.append({
+                "Date": datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
+                "Crop": crop,
+                "Condition": condition,
+                "Confidence (%)": round(confidence, 2)
+            })
+
+        except Exception as error:
+
+            st.error("Unable to analyse this image.")
+            st.exception(error)
+
+    # -----------------------------------------
+    # DISPLAY STORED DIAGNOSIS
+    # -----------------------------------------
 
     with right:
 
         st.markdown(
-            '<div class="section-heading">🧠 AI Diagnosis</div>',
+            '<div class="section-heading">'
+            '🧠 AI Diagnosis'
+            '</div>',
             unsafe_allow_html=True
         )
 
-        if analyse and image is not None:
+        result = st.session_state.diagnosis
 
-            try:
-
-                with st.spinner(
-                    "Loading AI model and analysing leaf..."
-                ):
-
-                    classifier = load_model()
-
-                    predictions = classifier(
-                        image,
-                        top_k=3
-                    )
-
-                best = predictions[0]
-
-                crop, condition = parse_prediction(
-                    best["label"]
-                )
-
-                confidence = best["score"] * 100
-
-                advice = get_advisory(condition)
-
-                st.success("Image analysis completed.")
-
-                metric1, metric2 = st.columns(2)
-
-                metric1.metric(
-                    "Identified Crop",
-                    crop
-                )
-
-                metric2.metric(
-                    "Model Confidence",
-                    f"{confidence:.1f}%"
-                )
-
-                st.markdown("### Detected Condition")
-
-                st.markdown(f"## {condition}")
-
-                if confidence < CONFIDENCE_THRESHOLD * 100:
-
-                    st.warning(
-                        "Low confidence prediction. "
-                        "Please upload a clearer photograph "
-                        "or seek expert confirmation."
-                    )
-
-                else:
-
-                    st.success(
-                        "Prediction confidence is above the "
-                        "configured screening threshold."
-                    )
-
-                # Confidence gauge
-
-                fig = go.Figure(
-                    go.Indicator(
-                        mode="gauge+number",
-                        value=confidence,
-                        number={"suffix": "%"},
-                        title={
-                            "text": "Model Confidence"
-                        },
-                        gauge={
-                            "axis": {
-                                "range": [0, 100]
-                            },
-                            "bar": {
-                                "color": "#287A54"
-                            },
-                            "steps": [
-                                {
-                                    "range": [0, 50],
-                                    "color": "#F5D9D2"
-                                },
-                                {
-                                    "range": [50, 75],
-                                    "color": "#F4E8BD"
-                                },
-                                {
-                                    "range": [75, 100],
-                                    "color": "#DCEBDD"
-                                }
-                            ]
-                        }
-                    )
-                )
-
-                fig.update_layout(
-                    height=260,
-                    paper_bgcolor="#F5F7F1",
-                    font_color="#173F32",
-                    margin=dict(
-                        t=45,
-                        b=10,
-                        l=25,
-                        r=25
-                    )
-                )
-
-                st.plotly_chart(
-                    fig,
-                    use_container_width=True
-                )
-
-                # Top 3 predictions
-
-                st.markdown("### Alternative Predictions")
-
-                prediction_data = []
-
-                for prediction in predictions:
-
-                    predicted_crop, predicted_condition = (
-                        parse_prediction(prediction["label"])
-                    )
-
-                    prediction_data.append({
-
-                        "Crop": predicted_crop,
-
-                        "Condition": predicted_condition,
-
-                        "Confidence (%)": round(
-                            prediction["score"] * 100,
-                            2
-                        )
-
-                    })
-
-                prediction_df = pd.DataFrame(
-                    prediction_data
-                )
-
-                st.dataframe(
-                    prediction_df,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-                # Farmer advisory
-
-                st.divider()
-
-                st.markdown("### 🌾 Farmer Advisory")
-
-                st.write(advice["description"])
-
-                for item in advice["actions"]:
-
-                    st.markdown(f"- {item}")
-
-                # Translation
-
-                st.markdown("### 🌐 Language Selection")
-
-                language = st.selectbox(
-                    "Choose advisory language",
-                    [
-                        "English",
-                        "Hindi",
-                        "Kannada"
-                    ]
-                )
-
-                if language != "English":
-
-                    if st.button("Translate Advisory"):
-
-                        try:
-
-                            full_text = (
-                                advice["description"]
-                                + "\n\n"
-                                + "\n".join(
-                                    "- " + item
-                                    for item in advice["actions"]
-                                )
-                            )
-
-                            translated = translate_text(
-                                full_text,
-                                language
-                            )
-
-                            st.info(translated)
-
-                        except Exception as error:
-
-                            st.error(
-                                f"Translation failed: {error}"
-                            )
-
-                # Report download
-
-                st.divider()
-
-                report = create_report(
-                    crop,
-                    condition,
-                    confidence,
-                    advice
-                )
-
-                st.download_button(
-                    "⬇️ Download Diagnosis Report",
-                    data=report,
-                    file_name="AgroVision_Diagnosis_Report.txt",
-                    mime="text/plain",
-                    use_container_width=True
-                )
-
-                # Save scan history
-
-                if "history" not in st.session_state:
-
-                    st.session_state.history = []
-
-                st.session_state.history.append({
-
-                    "Date": datetime.now().strftime(
-                        "%d-%m-%Y %H:%M:%S"
-                    ),
-
-                    "Crop": crop,
-
-                    "Condition": condition,
-
-                    "Confidence (%)": round(
-                        confidence,
-                        2
-                    )
-
-                })
-
-            except Exception as error:
-
-                st.error(
-                    "Unable to analyse this image."
-                )
-
-                st.exception(error)
-
-        else:
+        if result is None:
 
             st.info(
                 "Upload a leaf image and click Analyse Plant "
                 "to view the AI diagnosis."
             )
 
+        else:
+
+            crop = result["crop"]
+            condition = result["condition"]
+            confidence = result["confidence"]
+            predictions = result["predictions"]
+            advice = result["advice"]
+
+            st.success("Image analysis completed.")
+
+            metric1, metric2 = st.columns(2)
+
+            metric1.metric(
+                "Identified Crop",
+                crop
+            )
+
+            metric2.metric(
+                "Model Confidence",
+                f"{confidence:.1f}%"
+            )
+
+            st.markdown("### Detected Condition")
+
+            st.markdown(f"## {condition}")
+
+            if confidence < CONFIDENCE_THRESHOLD:
+
+                st.warning(
+                    "Low confidence prediction. Upload a clearer "
+                    "photograph or seek expert confirmation."
+                )
+
+            else:
+
+                st.success(
+                    "Prediction confidence is above the "
+                    "configured screening threshold."
+                )
+
+            # Confidence gauge
+
+            fig = go.Figure(
+                go.Indicator(
+                    mode="gauge+number",
+                    value=confidence,
+                    number={"suffix": "%"},
+                    title={"text": "Model Confidence"},
+                    gauge={
+                        "axis": {"range": [0, 100]},
+                        "bar": {"color": "#287A54"},
+                        "steps": [
+                            {
+                                "range": [0, 50],
+                                "color": "#F5D9D2"
+                            },
+                            {
+                                "range": [50, 75],
+                                "color": "#F4E8BD"
+                            },
+                            {
+                                "range": [75, 100],
+                                "color": "#DCEBDD"
+                            }
+                        ]
+                    }
+                )
+            )
+
+            fig.update_layout(
+                height=260,
+                paper_bgcolor="#F5F7F1",
+                plot_bgcolor="#F5F7F1",
+                font_color="#173F32",
+                margin=dict(t=45, b=10, l=25, r=25)
+            )
+
+            st.plotly_chart(
+                fig,
+                width="stretch"
+            )
+
+            # Top three predictions
+
+            st.markdown("### Alternative Predictions")
+
+            prediction_data = []
+
+            for prediction in predictions:
+
+                predicted_crop, predicted_condition = (
+                    parse_prediction(prediction["label"])
+                )
+
+                prediction_data.append({
+                    "Crop": predicted_crop,
+                    "Condition": predicted_condition,
+                    "Confidence (%)": round(
+                        prediction["score"] * 100,
+                        2
+                    )
+                })
+
+            prediction_df = pd.DataFrame(prediction_data)
+
+            st.dataframe(
+                prediction_df,
+                width="stretch",
+                hide_index=True
+            )
+
+            # -------------------------------------
+            # MULTILINGUAL FARMER ADVISORY
+            # -------------------------------------
+
+            st.divider()
+
+            st.markdown("### 🌾 Farmer Advisory")
+
+            language = st.selectbox(
+                "Select your preferred language",
+                ["English", "Hindi", "Kannada"],
+                key="advisory_language"
+            )
+
+            # English advisory
+            if language == "English":
+
+                st.markdown("#### Description")
+
+                st.write(advice["description"])
+
+                st.markdown("#### Recommended Actions")
+
+                for item in advice["actions"]:
+                    st.markdown(f"- {item}")
+
+            # Hindi or Kannada translation
+            else:
+
+                try:
+
+                    with st.spinner(
+                        f"Translating advisory into {language}..."
+                    ):
+
+                        translated_description = translate_text(
+                            advice["description"],
+                            language
+                        )
+
+                        translated_actions = [
+                            translate_text(item, language)
+                            for item in advice["actions"]
+                        ]
+
+                    st.markdown("#### Description")
+
+                    st.write(translated_description)
+
+                    st.markdown("#### Recommended Actions")
+
+                    for item in translated_actions:
+                        st.markdown(f"- {item}")
+
+                except Exception as error:
+
+                    st.error(
+                        f"Translation unavailable: {error}"
+                    )
+
+                    st.caption(
+                        "Please check your internet connection "
+                        "and try again."
+                    )
+
+            # -------------------------------------
+            # DOWNLOAD REPORT
+            # -------------------------------------
+
+            st.divider()
+
+            report = create_report(
+                crop,
+                condition,
+                confidence,
+                advice
+            )
+
+            st.download_button(
+                "⬇️ Download Diagnosis Report",
+                data=report,
+                file_name="AgroVision_Diagnosis_Report.txt",
+                mime="text/plain",
+                width="stretch"
+            )
+
 
 # =========================================================
-# 9. SCAN HISTORY
+# 10. SCAN HISTORY
 # =========================================================
 
 elif page == "Scan History":
 
     st.markdown("## 📊 Scan History")
 
-    if (
-        "history" not in st.session_state
-        or not st.session_state.history
-    ):
+    if not st.session_state.history:
 
         st.info(
             "No scans have been recorded in this session yet."
@@ -842,42 +857,40 @@ elif page == "Scan History":
 
         st.dataframe(
             history_df.iloc[::-1],
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
         col1, col2 = st.columns(2)
 
-        with col1:
+        col1.metric(
+            "Total Scans",
+            len(history_df)
+        )
 
-            st.metric(
-                "Total Scans",
-                len(history_df)
-            )
-
-        with col2:
-
-            st.metric(
-                "Unique Crops",
-                history_df["Crop"].nunique()
-            )
+        col2.metric(
+            "Unique Crops",
+            history_df["Crop"].nunique()
+        )
 
         st.download_button(
             "⬇️ Export Scan History",
             data=history_df.to_csv(index=False),
             file_name="AgroVision_Scan_History.csv",
-            mime="text/csv"
+            mime="text/csv",
+            width="stretch"
         )
 
         if st.button("Clear Scan History"):
 
             st.session_state.history = []
+            st.session_state.diagnosis = None
 
             st.rerun()
 
 
 # =========================================================
-# 10. ABOUT THE PROJECT
+# 11. ABOUT THE PROJECT
 # =========================================================
 
 elif page == "About the Project":
@@ -895,20 +908,9 @@ elif page == "About the Project":
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric(
-        "Classification Categories",
-        "38"
-    )
-
-    col2.metric(
-        "Crop Types",
-        "14"
-    )
-
-    col3.metric(
-        "AI Architecture",
-        "MobileNetV2"
-    )
+    col1.metric("Classification Categories", "38")
+    col2.metric("Crop Types", "14")
+    col3.metric("AI Architecture", "MobileNetV2")
 
     st.divider()
 
@@ -920,7 +922,7 @@ elif page == "About the Project":
     - Model confidence visualisation
     - Crop identification
     - Farmer advisory recommendations
-    - Kannada, Hindi and English translation
+    - English, Hindi and Kannada translation
     - Downloadable diagnosis reports
     - Scan history and CSV export
     """)
@@ -946,16 +948,16 @@ elif page == "About the Project":
     )
 
     st.warning("""
-    This application is an academic research prototype.
-    The model is trained on PlantVillage categories and may
-    not generalise reliably to real-world field photographs.
+    This is an academic research prototype.
+    The model uses PlantVillage categories and may not
+    generalise reliably to real-world field photographs.
     AI predictions are not confirmed diagnoses.
     Consult agricultural experts before treatment decisions.
     """)
 
 
 # =========================================================
-# 11. FOOTER
+# 12. FOOTER
 # =========================================================
 
 st.divider()

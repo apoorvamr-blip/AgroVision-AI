@@ -6,7 +6,7 @@ import plotly.graph_objects as go
 
 from PIL import Image
 from transformers import pipeline
-from deep_translator import GoogleTranslator
+from deep_translator import MyMemoryTranslator
 from datetime import datetime
 
 
@@ -32,20 +32,15 @@ CONFIDENCE_THRESHOLD = 50
 st.markdown("""
 <style>
 
-/* Main application */
 .stApp {
     background-color: #F5F7F1;
 }
 
-[data-testid="stAppViewContainer"] {
-    background-color: #F5F7F1;
-}
-
+[data-testid="stAppViewContainer"],
 [data-testid="stMain"] {
     background-color: #F5F7F1;
 }
 
-/* Main headings */
 [data-testid="stMain"] h1,
 [data-testid="stMain"] h2,
 [data-testid="stMain"] h3,
@@ -53,14 +48,12 @@ st.markdown("""
     color: #173F32 !important;
 }
 
-/* Main text */
 [data-testid="stMain"] p,
 [data-testid="stMain"] label,
 [data-testid="stMain"] li {
     color: #344C3E;
 }
 
-/* Sidebar */
 [data-testid="stSidebar"] {
     background-color: #173F32;
 }
@@ -69,12 +62,10 @@ st.markdown("""
     color: #FFFFFF !important;
 }
 
-/* Header */
 [data-testid="stHeader"] {
     background-color: #F5F7F1;
 }
 
-/* Main title */
 .main-title {
     color: #173F32 !important;
     font-size: 43px;
@@ -89,7 +80,6 @@ st.markdown("""
     margin-bottom: 25px;
 }
 
-/* Section headings */
 .section-heading {
     color: #173F32 !important;
     font-size: 22px;
@@ -97,7 +87,6 @@ st.markdown("""
     margin-bottom: 15px;
 }
 
-/* Cards */
 .agro-card {
     background-color: #FFFFFF;
     border: 1px solid #DFE8DD;
@@ -106,7 +95,6 @@ st.markdown("""
     margin-bottom: 15px;
 }
 
-/* Upload widget */
 [data-testid="stFileUploader"] {
     background-color: #FFFFFF;
     border: 1px dashed #8AA994;
@@ -114,7 +102,6 @@ st.markdown("""
     padding: 15px;
 }
 
-/* Buttons */
 .stButton > button {
     background-color: #287A54;
     color: #FFFFFF !important;
@@ -129,7 +116,6 @@ st.markdown("""
     color: #FFFFFF !important;
 }
 
-/* Download buttons */
 .stDownloadButton > button {
     background-color: #173F32;
     color: #FFFFFF !important;
@@ -137,7 +123,6 @@ st.markdown("""
     font-weight: 600;
 }
 
-/* Metrics */
 [data-testid="stMetric"] {
     background-color: #FFFFFF;
     border: 1px solid #DFE8DD;
@@ -145,7 +130,6 @@ st.markdown("""
     border-radius: 13px;
 }
 
-/* Alerts */
 [data-testid="stAlert"] {
     background-color: #E8EFE6 !important;
     border-radius: 12px;
@@ -155,18 +139,15 @@ st.markdown("""
     color: #203A2E !important;
 }
 
-/* Dataframes */
 [data-testid="stDataFrame"] {
     background-color: #FFFFFF;
     border-radius: 12px;
 }
 
-/* Dividers */
 hr {
     border-color: #DCE6DA;
 }
 
-/* Footer */
 .footer {
     text-align: center;
     color: #718078;
@@ -379,7 +360,7 @@ def get_advisory(condition):
 
 
 # =========================================================
-# 6. BATCH TRANSLATION WITH CACHING
+# 6. MYMEMORY TRANSLATION WITH CACHING
 # =========================================================
 
 @st.cache_data(ttl=86400, show_spinner=False)
@@ -396,18 +377,17 @@ def translate_advisory(description, actions, language):
 
     target = language_codes[language]
 
-    # Combine description and actions into one batch
-    texts = [description] + list(actions)
-
-    translator = GoogleTranslator(
-        source="auto",
+    translator = MyMemoryTranslator(
+        source="en",
         target=target
     )
+
+    texts = [description] + list(actions)
 
     translated = translator.translate_batch(texts)
 
     if not translated or len(translated) != len(texts):
-        raise ValueError("Incomplete translation received.")
+        raise ValueError("Translation was incomplete.")
 
     translated_description = translated[0]
     translated_actions = translated[1:]
@@ -592,9 +572,7 @@ if page == "Disease Detection":
             "image of a single leaf."
         )
 
-    # -----------------------------------------
     # RUN PREDICTION
-    # -----------------------------------------
 
     if analyse and image is not None:
 
@@ -639,9 +617,7 @@ if page == "Disease Detection":
             st.error("Unable to analyse this image.")
             st.exception(error)
 
-    # -----------------------------------------
     # DISPLAY DIAGNOSIS
-    # -----------------------------------------
 
     with right:
 
@@ -701,7 +677,7 @@ if page == "Disease Detection":
                     "configured screening threshold."
                 )
 
-            # Confidence gauge
+            # CONFIDENCE GAUGE
 
             fig = go.Figure(
                 go.Indicator(
@@ -748,7 +724,7 @@ if page == "Disease Detection":
                 width="stretch"
             )
 
-            # Top three predictions
+            # TOP THREE PREDICTIONS
 
             st.markdown("### Alternative Predictions")
 
@@ -777,9 +753,9 @@ if page == "Disease Detection":
                 hide_index=True
             )
 
-            # -------------------------------------
-            # MULTILINGUAL FARMER ADVISORY
-            # -------------------------------------
+            # =========================================
+            # FARMER ADVISORY AND TRANSLATION
+            # =========================================
 
             st.divider()
 
@@ -832,9 +808,7 @@ if page == "Disease Detection":
                 with st.expander("Technical details"):
                     st.code(str(error))
 
-            # -------------------------------------
             # DOWNLOAD REPORT
-            # -------------------------------------
 
             st.divider()
 

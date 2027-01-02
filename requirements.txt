@@ -1,8 +1,6 @@
-
-streamlit>=1.40
-torch>=2.2
-transformers>=4.45,<5
-Pillow>=10.0
-pandas>=2.0
-plotly>=5.20
-safetensors
+streamlit
+pandas
+numpy
+Pillow
+transformers
+deep-translator

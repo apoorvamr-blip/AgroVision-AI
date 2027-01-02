@@ -1,11 +1,9 @@
+
 import streamlit as st
-import torch
 import pandas as pd
-import plotly.graph_objects as go
 
 from PIL import Image
 from transformers import pipeline
-from deep_translator import MyMemoryTranslator
 from datetime import datetime
 
 
@@ -24,6 +22,27 @@ from datetime import datetime
 
 from PIL import Image, UnidentifiedImageError
 from transformers import pipeline
+
+
+
+# ============================================================
+# MULTILINGUAL UI (fully offline)
+# ============================================================
+
+UI_TEXT = {
+"English": {},
+"Kannada": {
+"Intelligent Crop Health Monitoring":"ಬುದ್ಧಿವಂತ ಬೆಳೆ ಆರೋಗ್ಯ ಮೇಲ್ವಿಚಾರಣೆ", "NAVIGATION":"ನ್ಯಾವಿಗೇಶನ್", "Dashboard":"ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", "Disease Detection":"ರೋಗ ಪತ್ತೆ", "Scan History":"ಸ್ಕ್ಯಾನ್ ಇತಿಹಾಸ", "About":"ನಮ್ಮ ಬಗ್ಗೆ", "SYSTEM":"ವ್ಯವಸ್ಥೆ", "Academic PBL Prototype":"ಶೈಕ್ಷಣಿಕ PBL ಮಾದರಿ", "AI-powered plant disease screening and multilingual farmer advisory":"AI ಆಧಾರಿತ ಸಸ್ಯ ರೋಗ ತಪಾಸಣೆ ಮತ್ತು ಬಹುಭಾಷಾ ರೈತ ಸಲಹೆ", "Overview":"ಅವಲೋಕನ", "Total scans":"ಒಟ್ಟು ಸ್ಕ್ಯಾನ್‌ಗಳು", "Crops identified":"ಗುರುತಿಸಿದ ಬೆಳೆಗಳು", "Possible disease scans":"ಸಂಭಾವ್ಯ ರೋಗ ಸ್ಕ್ಯಾನ್‌ಗಳು", "Average confidence":"ಸರಾಸರಿ ವಿಶ್ವಾಸಮಟ್ಟ", "Recent activity":"ಇತ್ತೀಚಿನ ಚಟುವಟಿಕೆ", "Your scan activity will appear here.":"ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್ ಚಟುವಟಿಕೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.", "Crop distribution":"ಬೆಳೆಗಳ ಹಂಚಿಕೆ", "No crop data available yet.":"ಇನ್ನೂ ಬೆಳೆ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ.", "Get started":"ಪ್ರಾರಂಭಿಸಿ", "Upload a clear leaf photograph to identify a possible plant health condition and generate a farmer advisory.":"ಸಸ್ಯದ ಆರೋಗ್ಯ ಸ್ಥಿತಿಯನ್ನು ಗುರುತಿಸಲು ಮತ್ತು ರೈತ ಸಲಹೆ ಪಡೆಯಲು ಎಲೆಯ ಸ್ಪಷ್ಟ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.", "Start disease detection":"ರೋಗ ಪತ್ತೆ ಪ್ರಾರಂಭಿಸಿ", "Plant Disease Detection":"ಸಸ್ಯ ರೋಗ ಪತ್ತೆ", "Upload leaf image":"ಎಲೆಯ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ", "Choose a JPG or PNG image":"JPG ಅಥವಾ PNG ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ", "Upload one clear leaf photograph, preferably in daylight.":"ಹಗಲು ಬೆಳಕಿನಲ್ಲಿ ತೆಗೆದ ಒಂದು ಸ್ಪಷ್ಟ ಎಲೆಯ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.", "Uploaded leaf image":"ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಎಲೆಯ ಚಿತ್ರ", "Analyse plant":"ಸಸ್ಯವನ್ನು ವಿಶ್ಲೇಷಿಸಿ", "For best results, use a single leaf, clear focus, natural light and a visible leaf surface.":"ಉತ್ತಮ ಫಲಿತಾಂಶಕ್ಕಾಗಿ ಒಂದೇ ಎಲೆ, ಸ್ಪಷ್ಟ ಫೋಕಸ್ ಮತ್ತು ನೈಸರ್ಗಿಕ ಬೆಳಕನ್ನು ಬಳಸಿ.", "Loading AI model and analysing the leaf...":"AI ಮಾದರಿಯನ್ನು ಲೋಡ್ ಮಾಡಿ ಎಲೆಯನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...", "The AI model could not analyse this image.":"AI ಮಾದರಿಗೆ ಈ ಚಿತ್ರವನ್ನು ವಿಶ್ಲೇಷಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.", "AI diagnosis":"AI ರೋಗನಿರ್ಣಯ", "Your diagnosis will appear here after image analysis.":"ಚಿತ್ರ ವಿಶ್ಲೇಷಣೆಯ ನಂತರ ಫಲಿತಾಂಶ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.", "Identified crop":"ಗುರುತಿಸಿದ ಬೆಳೆ", "Model confidence":"ಮಾದರಿಯ ವಿಶ್ವಾಸಮಟ್ಟ", "Predicted condition":"ಊಹಿಸಿದ ಸ್ಥಿತಿ", "The model is uncertain about this image. Please upload a clearer photograph or seek expert confirmation.":"ಈ ಚಿತ್ರದ ಬಗ್ಗೆ ಮಾದರಿಗೆ ಖಚಿತತೆ ಕಡಿಮೆ. ಸ್ಪಷ್ಟ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ತಜ್ಞರ ದೃಢೀಕರಣ ಪಡೆಯಿರಿ.", "The model has returned a prediction above the configured screening threshold. This is not a confirmed diagnosis.":"ಮಾದರಿಯ ಊಹೆ ನಿಗದಿತ ಮಿತಿಗಿಂತ ಹೆಚ್ಚಿದೆ. ಇದು ದೃಢೀಕೃತ ರೋಗನಿರ್ಣಯವಲ್ಲ.", "Prediction confidence":"ಊಹೆಯ ವಿಶ್ವಾಸಮಟ್ಟ", "Alternative predictions":"ಪರ್ಯಾಯ ಊಹೆಗಳು", "Farmer advisory":"ರೈತ ಸಲಹೆ", "Choose advisory language":"ಸಲಹೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ", "Recommended actions":"ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳು", "Download diagnosis report":"ರೋಗನಿರ್ಣಯ ವರದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ", "Scan history":"ಸ್ಕ್ಯಾನ್ ಇತಿಹಾಸ", "No scans have been recorded in this session.":"ಈ ಸೆಷನ್‌ನಲ್ಲಿ ಯಾವುದೇ ಸ್ಕ್ಯಾನ್ ದಾಖಲಾಗಿಲ್ಲ.", "Export scan history":"ಸ್ಕ್ಯಾನ್ ಇತಿಹಾಸ ರಫ್ತು ಮಾಡಿ", "Clear scan history":"ಸ್ಕ್ಯಾನ್ ಇತಿಹಾಸ ಅಳಿಸಿ", "About AgroVision AI":"AgroVision AI ಬಗ್ಗೆ", "Main capabilities":"ಮುಖ್ಯ ವೈಶಿಷ್ಟ್ಯಗಳು", "Technology stack":"ತಂತ್ರಜ್ಞಾನ ಘಟಕಗಳು", "Model source":"ಮಾದರಿಯ ಮೂಲ", "Known classes":"ತಿಳಿದಿರುವ ವರ್ಗಗಳು", "Crop categories":"ಬೆಳೆ ವರ್ಗಗಳು", "Architecture":"ವಿನ್ಯಾಸ", "IMPORTANT LIMITATION":"ಪ್ರಮುಖ ಮಿತಿ", "English, Hindi and Kannada support":"ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡ ಬೆಂಬಲ", "Image analysis completed.":"ಚಿತ್ರ ವಿಶ್ಲೇಷಣೆ ಪೂರ್ಣಗೊಂಡಿದೆ."},
+"Hindi": {
+"Intelligent Crop Health Monitoring":"बुद्धिमान फसल स्वास्थ्य निगरानी", "NAVIGATION":"नेविगेशन", "Dashboard":"डैशबोर्ड", "Disease Detection":"रोग पहचान", "Scan History":"स्कैन इतिहास", "About":"परिचय", "SYSTEM":"सिस्टम", "Academic PBL Prototype":"शैक्षणिक PBL प्रोटोटाइप", "AI-powered plant disease screening and multilingual farmer advisory":"AI आधारित पौध रोग जाँच और बहुभाषी किसान सलाह", "Overview":"अवलोकन", "Total scans":"कुल स्कैन", "Crops identified":"पहचानी गई फसलें", "Possible disease scans":"संभावित रोग स्कैन", "Average confidence":"औसत विश्वास स्तर", "Recent activity":"हाल की गतिविधि", "Your scan activity will appear here.":"आपकी स्कैन गतिविधि यहाँ दिखाई देगी।", "Crop distribution":"फसल वितरण", "No crop data available yet.":"अभी फसल का डेटा उपलब्ध नहीं है।", "Get started":"शुरू करें", "Upload a clear leaf photograph to identify a possible plant health condition and generate a farmer advisory.":"संभावित पौध स्वास्थ्य समस्या पहचानने और किसान सलाह पाने के लिए पत्ती की स्पष्ट तस्वीर अपलोड करें।", "Start disease detection":"रोग पहचान शुरू करें", "Plant Disease Detection":"पौध रोग पहचान", "Upload leaf image":"पत्ती की तस्वीर अपलोड करें", "Choose a JPG or PNG image":"JPG या PNG तस्वीर चुनें", "Upload one clear leaf photograph, preferably in daylight.":"दिन के उजाले में ली गई पत्ती की एक स्पष्ट तस्वीर अपलोड करें।", "Uploaded leaf image":"अपलोड की गई पत्ती की तस्वीर", "Analyse plant":"पौधे का विश्लेषण करें", "For best results, use a single leaf, clear focus, natural light and a visible leaf surface.":"बेहतर परिणाम के लिए एक पत्ती, स्पष्ट फोकस और प्राकृतिक रोशनी का उपयोग करें।", "Loading AI model and analysing the leaf...":"AI मॉडल लोड हो रहा है और पत्ती का विश्लेषण हो रहा है...", "The AI model could not analyse this image.":"AI मॉडल इस तस्वीर का विश्लेषण नहीं कर सका।", "AI diagnosis":"AI निदान", "Your diagnosis will appear here after image analysis.":"तस्वीर के विश्लेषण के बाद निदान यहाँ दिखाई देगा।", "Identified crop":"पहचानी गई फसल", "Model confidence":"मॉडल का विश्वास स्तर", "Predicted condition":"अनुमानित स्थिति", "The model is uncertain about this image. Please upload a clearer photograph or seek expert confirmation.":"मॉडल इस तस्वीर को लेकर अनिश्चित है। अधिक स्पष्ट तस्वीर अपलोड करें या विशेषज्ञ से पुष्टि लें।", "The model has returned a prediction above the configured screening threshold. This is not a confirmed diagnosis.":"मॉडल का अनुमान निर्धारित जाँच सीमा से ऊपर है। यह पुष्टि किया हुआ निदान नहीं है।", "Prediction confidence":"अनुमान का विश्वास स्तर", "Alternative predictions":"वैकल्पिक अनुमान", "Farmer advisory":"किसान सलाह", "Choose advisory language":"सलाह की भाषा चुनें", "Recommended actions":"अनुशंसित कदम", "Download diagnosis report":"निदान रिपोर्ट डाउनलोड करें", "Scan history":"स्कैन इतिहास", "No scans have been recorded in this session.":"इस सत्र में कोई स्कैन दर्ज नहीं किया गया है।", "Export scan history":"स्कैन इतिहास निर्यात करें", "Clear scan history":"स्कैन इतिहास साफ़ करें", "About AgroVision AI":"AgroVision AI के बारे में", "Main capabilities":"मुख्य सुविधाएँ", "Technology stack":"तकनीकी स्टैक", "Model source":"मॉडल स्रोत", "Known classes":"ज्ञात श्रेणियाँ", "Crop categories":"फसल श्रेणियाँ", "Architecture":"आर्किटेक्चर", "IMPORTANT LIMITATION":"महत्वपूर्ण सीमा", "English, Hindi and Kannada support":"अंग्रेज़ी, हिंदी और कन्नड़ समर्थन", "Image analysis completed.":"चित्र विश्लेषण पूरा हुआ।"},
+"Telugu": {
+"Intelligent Crop Health Monitoring":"తెలివైన పంట ఆరోగ్య పర్యవేక్షణ", "NAVIGATION":"నావిగేషన్", "Dashboard":"డాష్‌బోర్డ్", "Disease Detection":"వ్యాధి గుర్తింపు", "Scan History":"స్కాన్ చరిత్ర", "About":"గురించి", "SYSTEM":"వ్యవస్థ", "Academic PBL Prototype":"విద్యా PBL నమూనా", "AI-powered plant disease screening and multilingual farmer advisory":"AI ఆధారిత మొక్కల వ్యాధి పరీక్ష మరియు బహుభాషా రైతు సలహా", "Overview":"సారాంశం", "Total scans":"మొత్తం స్కాన్‌లు", "Crops identified":"గుర్తించిన పంటలు", "Possible disease scans":"సంభావ్య వ్యాధి స్కాన్‌లు", "Average confidence":"సగటు విశ్వాస స్థాయి", "Recent activity":"ఇటీవలి కార్యకలాపాలు", "Your scan activity will appear here.":"మీ స్కాన్ వివరాలు ఇక్కడ కనిపిస్తాయి.", "Crop distribution":"పంటల పంపిణీ", "No crop data available yet.":"ఇంకా పంట సమాచారం అందుబాటులో లేదు.", "Get started":"ప్రారంభించండి", "Upload a clear leaf photograph to identify a possible plant health condition and generate a farmer advisory.":"మొక్క ఆరోగ్య సమస్యను గుర్తించి రైతు సలహా పొందడానికి ఆకుకు సంబంధించిన స్పష్టమైన చిత్రాన్ని అప్‌లోడ్ చేయండి.", "Start disease detection":"వ్యాధి గుర్తింపును ప్రారంభించండి", "Plant Disease Detection":"మొక్కల వ్యాధి గుర్తింపు", "Upload leaf image":"ఆకు చిత్రాన్ని అప్‌లోడ్ చేయండి", "Choose a JPG or PNG image":"JPG లేదా PNG చిత్రాన్ని ఎంచుకోండి", "Upload one clear leaf photograph, preferably in daylight.":"పగటి వెలుతురులో తీసిన స్పష్టమైన ఆకు చిత్రాన్ని అప్‌లోడ్ చేయండి.", "Uploaded leaf image":"అప్‌లోడ్ చేసిన ఆకు చిత్రం", "Analyse plant":"మొక్కను విశ్లేషించండి", "For best results, use a single leaf, clear focus, natural light and a visible leaf surface.":"మంచి ఫలితాల కోసం ఒక ఆకు, స్పష్టమైన ఫోకస్, సహజ కాంతిని ఉపయోగించండి.", "Loading AI model and analysing the leaf...":"AI మోడల్ లోడ్ అవుతూ ఆకును విశ్లేషిస్తోంది...", "The AI model could not analyse this image.":"AI మోడల్ ఈ చిత్రాన్ని విశ్లేషించలేకపోయింది.", "AI diagnosis":"AI నిర్ధారణ", "Your diagnosis will appear here after image analysis.":"చిత్ర విశ్లేషణ తర్వాత ఫలితం ఇక్కడ కనిపిస్తుంది.", "Identified crop":"గుర్తించిన పంట", "Model confidence":"మోడల్ విశ్వాస స్థాయి", "Predicted condition":"అంచనా వేసిన పరిస్థితి", "The model is uncertain about this image. Please upload a clearer photograph or seek expert confirmation.":"ఈ చిత్రం గురించి మోడల్‌కు స్పష్టత లేదు. మరింత స్పష్టమైన చిత్రాన్ని అప్‌లోడ్ చేయండి లేదా నిపుణుడిని సంప్రదించండి.", "The model has returned a prediction above the configured screening threshold. This is not a confirmed diagnosis.":"మోడల్ అంచనా నిర్ణయించిన పరీక్ష పరిమితిని మించింది. ఇది నిర్ధారిత వ్యాధి నిర్ధారణ కాదు.", "Prediction confidence":"అంచనా విశ్వాస స్థాయి", "Alternative predictions":"ప్రత్యామ్నాయ అంచనాలు", "Farmer advisory":"రైతు సలహా", "Choose advisory language":"సలహా భాషను ఎంచుకోండి", "Recommended actions":"సిఫార్సు చేసిన చర్యలు", "Download diagnosis report":"నిర్ధారణ నివేదికను డౌన్‌లోడ్ చేయండి", "Scan history":"స్కాన్ చరిత్ర", "No scans have been recorded in this session.":"ఈ సెషన్‌లో స్కాన్‌లు నమోదు కాలేదు.", "Export scan history":"స్కాన్ చరిత్రను ఎగుమతి చేయండి", "Clear scan history":"స్కాన్ చరిత్రను తొలగించండి", "About AgroVision AI":"AgroVision AI గురించి", "Main capabilities":"ప్రధాన సామర్థ్యాలు", "Technology stack":"సాంకేతిక అంశాలు", "Model source":"మోడల్ మూలం", "Known classes":"తెలిసిన తరగతులు", "Crop categories":"పంట వర్గాలు", "Architecture":"ఆర్కిటెక్చర్", "IMPORTANT LIMITATION":"ముఖ్యమైన పరిమితి", "English, Hindi and Kannada support":"ఇంగ్లీష్, హిందీ, కన్నడ మద్దతు", "Image analysis completed.":"చిత్ర విశ్లేషణ పూర్తయింది."},
+"Tamil": {
+"Intelligent Crop Health Monitoring":"புத்திசாலித்தனமான பயிர் நலக் கண்காணிப்பு", "NAVIGATION":"வழிசெலுத்தல்", "Dashboard":"முகப்புப் பலகை", "Disease Detection":"நோய் கண்டறிதல்", "Scan History":"ஸ்கேன் வரலாறு", "About":"பற்றி", "SYSTEM":"அமைப்பு", "Academic PBL Prototype":"கல்விசார் PBL மாதிரி", "AI-powered plant disease screening and multilingual farmer advisory":"AI அடிப்படையிலான தாவர நோய் பரிசோதனை மற்றும் பல்மொழி விவசாயி ஆலோசனை", "Overview":"கண்ணோட்டம்", "Total scans":"மொத்த ஸ்கேன்கள்", "Crops identified":"கண்டறியப்பட்ட பயிர்கள்", "Possible disease scans":"சாத்தியமான நோய் ஸ்கேன்கள்", "Average confidence":"சராசரி நம்பகத்தன்மை", "Recent activity":"சமீபத்திய செயல்பாடு", "Your scan activity will appear here.":"உங்கள் ஸ்கேன் செயல்பாடு இங்கே தோன்றும்.", "Crop distribution":"பயிர் விநியோகம்", "No crop data available yet.":"இன்னும் பயிர் தரவு இல்லை.", "Get started":"தொடங்குங்கள்", "Upload a clear leaf photograph to identify a possible plant health condition and generate a farmer advisory.":"தாவர நலப் பிரச்சினையை அடையாளம் கண்டு விவசாயி ஆலோசனை பெற தெளிவான இலைப் படத்தைப் பதிவேற்றவும்.", "Start disease detection":"நோய் கண்டறிதலைத் தொடங்கவும்", "Plant Disease Detection":"தாவர நோய் கண்டறிதல்", "Upload leaf image":"இலைப் படத்தைப் பதிவேற்றவும்", "Choose a JPG or PNG image":"JPG அல்லது PNG படத்தைத் தேர்ந்தெடுக்கவும்", "Upload one clear leaf photograph, preferably in daylight.":"பகல் வெளிச்சத்தில் எடுத்த தெளிவான ஒற்றை இலைப் படத்தைப் பதிவேற்றவும்.", "Uploaded leaf image":"பதிவேற்றிய இலைப் படம்", "Analyse plant":"தாவரத்தைப் பகுப்பாய்வு செய்யவும்", "For best results, use a single leaf, clear focus, natural light and a visible leaf surface.":"சிறந்த முடிவுக்கு ஒற்றை இலை, தெளிவான கவனம் மற்றும் இயற்கை ஒளியைப் பயன்படுத்தவும்.", "Loading AI model and analysing the leaf...":"AI மாதிரி ஏற்றப்பட்டு இலை பகுப்பாய்வு செய்யப்படுகிறது...", "The AI model could not analyse this image.":"AI மாதிரியால் இந்தப் படத்தைப் பகுப்பாய்வு செய்ய முடியவில்லை.", "AI diagnosis":"AI நோயறிதல்", "Your diagnosis will appear here after image analysis.":"படப் பகுப்பாய்வுக்குப் பிறகு முடிவு இங்கே தோன்றும்.", "Identified crop":"கண்டறியப்பட்ட பயிர்", "Model confidence":"மாதிரி நம்பகத்தன்மை", "Predicted condition":"கணிக்கப்பட்ட நிலை", "The model is uncertain about this image. Please upload a clearer photograph or seek expert confirmation.":"இந்தப் படத்தைப் பற்றி மாதிரிக்கு உறுதி இல்லை. தெளிவான படத்தைப் பதிவேற்றவும் அல்லது நிபுணரிடம் உறுதிப்படுத்தவும்.", "The model has returned a prediction above the configured screening threshold. This is not a confirmed diagnosis.":"மாதிரியின் கணிப்பு நிர்ணயிக்கப்பட்ட சோதனை வரம்பை விட அதிகம். இது உறுதிப்படுத்தப்பட்ட நோயறிதல் அல்ல.", "Prediction confidence":"கணிப்பு நம்பகத்தன்மை", "Alternative predictions":"மாற்றுக் கணிப்புகள்", "Farmer advisory":"விவசாயி ஆலோசனை", "Choose advisory language":"ஆலோசனை மொழியைத் தேர்ந்தெடுக்கவும்", "Recommended actions":"பரிந்துரைக்கப்பட்ட நடவடிக்கைகள்", "Download diagnosis report":"நோயறிதல் அறிக்கையைப் பதிவிறக்கவும்", "Scan history":"ஸ்கேன் வரலாறு", "No scans have been recorded in this session.":"இந்த அமர்வில் ஸ்கேன்கள் எதுவும் பதிவு செய்யப்படவில்லை.", "Export scan history":"ஸ்கேன் வரலாற்றை ஏற்றுமதி செய்யவும்", "Clear scan history":"ஸ்கேன் வரலாற்றை அழிக்கவும்", "About AgroVision AI":"AgroVision AI பற்றி", "Main capabilities":"முக்கிய அம்சங்கள்", "Technology stack":"தொழில்நுட்பத் தொகுப்பு", "Model source":"மாதிரி மூலம்", "Known classes":"அறியப்பட்ட வகைகள்", "Crop categories":"பயிர் வகைகள்", "Architecture":"கட்டமைப்பு", "IMPORTANT LIMITATION":"முக்கிய வரம்பு", "English, Hindi and Kannada support":"ஆங்கிலம், இந்தி, கன்னடம் ஆதரவு", "Image analysis completed.":"படப் பகுப்பாய்வு முடிந்தது."}
+}
+
+def T(text):
+    return UI_TEXT.get(st.session_state.get("ui_language", "English"), {}).get(text, text)
 
 
 # ============================================================
@@ -416,23 +435,25 @@ with st.sidebar:
 
     st.markdown("# 🌿 AgroVision AI")
 
-    st.caption("Intelligent Crop Health Monitoring")
+    st.selectbox("🌐 Language / ಭಾಷೆ / भाषा", ["English", "Kannada", "Hindi", "Telugu", "Tamil"], key="ui_language")
+
+    st.caption(T("Intelligent Crop Health Monitoring"))
 
     st.divider()
 
     page = st.radio(
-        "NAVIGATION",
+        T("NAVIGATION"),
         [
-            "Dashboard",
-            "Disease Detection",
-            "Scan History",
-            "About"
+            T("Dashboard"),
+            T("Disease Detection"),
+            T("Scan History"),
+            T("About")
         ]
     )
 
     st.divider()
 
-    st.markdown("### SYSTEM")
+    st.markdown("### " + T("SYSTEM"))
 
     st.caption("Architecture: MobileNetV2")
     st.caption("Known classes: 38")
@@ -441,7 +462,7 @@ with st.sidebar:
 
     st.divider()
 
-    st.caption("Academic PBL Prototype")
+    st.caption(T("Academic PBL Prototype"))
 
 
 # ============================================================
@@ -455,8 +476,8 @@ st.markdown(
 
 st.markdown(
     '<div class="subtitle">'
-    'AI-powered plant disease screening and multilingual farmer advisory'
-    '</div>',
+    + T('AI-powered plant disease screening and multilingual farmer advisory')
+    + '</div>',
     unsafe_allow_html=True
 )
 
@@ -467,9 +488,9 @@ st.divider()
 # 11. DASHBOARD
 # ============================================================
 
-if page == "Dashboard":
+if page == T("Dashboard"):
 
-    st.markdown("## Overview")
+    st.markdown("## " + T("Overview"))
 
     history = st.session_state.history
 
@@ -499,10 +520,10 @@ if page == "Dashboard":
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total scans", total_scans)
-    c2.metric("Crops identified", unique_crops)
-    c3.metric("Possible disease scans", disease_scans)
-    c4.metric("Average confidence", f"{average_confidence:.1f}%")
+    c1.metric(T("Total scans"), total_scans)
+    c2.metric(T("Crops identified"), unique_crops)
+    c3.metric(T("Possible disease scans"), disease_scans)
+    c4.metric(T("Average confidence"), f"{average_confidence:.1f}%")
 
     st.divider()
 
@@ -510,11 +531,11 @@ if page == "Dashboard":
 
     with left:
 
-        st.markdown("### Recent activity")
+        st.markdown("### " + T("Recent activity"))
 
         if total_scans == 0:
 
-            st.info("Your scan activity will appear here.")
+            st.info(T("Your scan activity will appear here."))
 
         else:
 
@@ -526,11 +547,11 @@ if page == "Dashboard":
 
     with right:
 
-        st.markdown("### Crop distribution")
+        st.markdown("### " + T("Crop distribution"))
 
         if total_scans == 0:
 
-            st.info("No crop data available yet.")
+            st.info(T("No crop data available yet."))
 
         else:
 
@@ -562,14 +583,14 @@ if page == "Dashboard":
 
     st.divider()
 
-    st.markdown("### Get started")
+    st.markdown("### " + T("Get started"))
 
     st.write(
         "Upload a clear leaf photograph to identify a possible "
         "plant health condition and generate a farmer advisory."
     )
 
-    if st.button("Start disease detection", type="primary"):
+    if st.button(T("Start disease detection"), type="primary"):
         st.session_state.navigate_to_detection = True
         st.rerun()
 
@@ -578,9 +599,9 @@ if page == "Dashboard":
 # 12. DISEASE DETECTION
 # ============================================================
 
-elif page == "Disease Detection":
+elif page == T("Disease Detection"):
 
-    st.markdown("## 🌱 Plant Disease Detection")
+    st.markdown("## 🌱 " + T("Plant Disease Detection"))
 
     left, right = st.columns(
         [1, 1.25],
@@ -589,12 +610,12 @@ elif page == "Disease Detection":
 
     with left:
 
-        st.markdown("### Upload leaf image")
+        st.markdown("### " + T("Upload leaf image"))
 
         uploaded_file = st.file_uploader(
-            "Choose a JPG or PNG image",
+            T("Choose a JPG or PNG image"),
             type=["jpg", "jpeg", "png"],
-            help="Upload one clear leaf photograph, preferably in daylight."
+            help=T("Upload one clear leaf photograph, preferably in daylight.")
         )
 
         image = None
@@ -617,7 +638,7 @@ elif page == "Disease Detection":
 
                 st.image(
                     image,
-                    caption="Uploaded leaf image",
+                    caption=T("Uploaded leaf image"),
                     use_container_width=True
                 )
 
@@ -646,7 +667,7 @@ elif page == "Disease Detection":
         try:
 
             with st.spinner(
-                "Loading AI model and analysing the leaf..."
+                T("Loading AI model and analysing the leaf...")
             ):
 
                 classifier = load_model()
@@ -691,11 +712,11 @@ elif page == "Disease Detection":
 
                 st.session_state.last_image_hash = image_hash
 
-            st.success("Image analysis completed.")
+            st.success(T("Image analysis completed."))
 
         except Exception as error:
 
-            st.error("The AI model could not analyse this image.")
+            st.error(T("The AI model could not analyse this image."))
 
             with st.expander("Technical details"):
                 st.exception(error)
@@ -706,14 +727,14 @@ elif page == "Disease Detection":
 
     with right:
 
-        st.markdown("### AI diagnosis")
+        st.markdown("### " + T("AI diagnosis"))
 
         result = st.session_state.diagnosis
 
         if result is None:
 
             st.info(
-                "Your diagnosis will appear here after image analysis."
+                T("Your diagnosis will appear here after image analysis.")
             )
 
         else:
@@ -724,14 +745,14 @@ elif page == "Disease Detection":
 
             m1, m2 = st.columns(2)
 
-            m1.metric("Identified crop", crop)
+            m1.metric(T("Identified crop"), crop)
 
             m2.metric(
-                "Model confidence",
+                T("Model confidence"),
                 f"{confidence:.1f}%"
             )
 
-            st.markdown("### Predicted condition")
+            st.markdown("### " + T("Predicted condition"))
 
             st.subheader(condition)
 
@@ -758,7 +779,7 @@ elif page == "Disease Detection":
                     mode="gauge+number",
                     value=confidence,
                     number={"suffix": "%"},
-                    title={"text": "Prediction confidence"},
+                    title={"text": T("Prediction confidence")},
                     gauge={
                         "axis": {"range": [0, 100]},
                         "bar": {"color": "#287A54"},
@@ -794,7 +815,7 @@ elif page == "Disease Detection":
 
             # TOP THREE PREDICTIONS
 
-            st.markdown("### Alternative predictions")
+            st.markdown("### " + T("Alternative predictions"))
 
             rows = []
 
@@ -825,11 +846,11 @@ elif page == "Disease Detection":
 
             st.divider()
 
-            st.markdown("### 🌾 Farmer advisory")
+            st.markdown("### 🌾 " + T("Farmer advisory"))
 
             language = st.selectbox(
-                "Choose advisory language",
-                ["English", "Hindi", "Kannada"],
+                T("Choose advisory language"),
+                ["English", "Kannada", "Hindi", "Telugu", "Tamil"],
                 key="farmer_language"
             )
 
@@ -842,7 +863,7 @@ elif page == "Disease Detection":
 
             st.write(advisory["description"])
 
-            st.markdown("#### Recommended actions")
+            st.markdown("#### " + T("Recommended actions"))
 
             for action in advisory["actions"]:
                 st.markdown(f"- {action}")
@@ -869,14 +890,14 @@ elif page == "Disease Detection":
 # 13. SCAN HISTORY
 # ============================================================
 
-elif page == "Scan History":
+elif page == T("Scan History"):
 
-    st.markdown("## 📊 Scan history")
+    st.markdown("## 📊 " + T("Scan history"))
 
     if not st.session_state.history:
 
         st.info(
-            "No scans have been recorded in this session."
+            T("No scans have been recorded in this session.")
         )
 
     else:
@@ -894,7 +915,7 @@ elif page == "Scan History":
         c1, c2 = st.columns(2)
 
         c1.metric(
-            "Total scans",
+            T("Total scans"),
             len(history_df)
         )
 
@@ -911,7 +932,7 @@ elif page == "Scan History":
             use_container_width=True
         )
 
-        if st.button("Clear scan history"):
+        if st.button(T("Clear scan history")):
 
             st.session_state.history = []
             st.session_state.diagnosis = None
@@ -924,9 +945,9 @@ elif page == "Scan History":
 # 14. ABOUT
 # ============================================================
 
-elif page == "About":
+elif page == T("About"):
 
-    st.markdown("## About AgroVision AI")
+    st.markdown("## " + T("About AgroVision AI"))
 
     st.write("""
     AgroVision AI is an AI-powered plant disease screening
@@ -939,13 +960,13 @@ elif page == "About":
 
     c1, c2, c3 = st.columns(3)
 
-    c1.metric("Known classes", "38")
-    c2.metric("Crop categories", "14")
-    c3.metric("Architecture", "MobileNetV2")
+    c1.metric(T("Known classes"), "38")
+    c2.metric(T("Crop categories"), "14")
+    c3.metric(T("Architecture"), "MobileNetV2")
 
     st.divider()
 
-    st.markdown("### Main capabilities")
+    st.markdown("### " + T("Main capabilities"))
 
     st.markdown("""
     - Plant leaf image classification
@@ -953,21 +974,21 @@ elif page == "About":
     - Prediction confidence visualisation
     - Crop identification
     - Offline multilingual farmer advisory
-    - English, Hindi and Kannada support
+    - English, Kannada, Hindi, Telugu and Tamil support
     - Downloadable diagnosis reports
     - Scan history and analytics
     """)
 
     st.divider()
 
-    st.markdown("### Technology stack")
+    st.markdown("### " + T("Technology stack"))
 
     st.write("""
     Python, PyTorch, Hugging Face Transformers,
     MobileNetV2, Streamlit, Pandas, Plotly and Pillow.
     """)
 
-    st.markdown("### Model source")
+    st.markdown("### " + T("Model source"))
 
     st.markdown(
         "[neghani/plantvillage-mobilenetv2]"
@@ -1003,958 +1024,3 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# =========================================================
-# 1. PAGE CONFIGURATION
-# =========================================================
-
-st.set_page_config(
-    page_title="AgroVision AI",
-    page_icon="🌿",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-MODEL_ID = "neghani/plantvillage-mobilenetv2"
-CONFIDENCE_THRESHOLD = 50
-
-
-# =========================================================
-# 2. PREMIUM DESIGN
-# =========================================================
-
-st.markdown("""
-<style>
-
-.stApp {
-    background-color: #F5F7F1;
-}
-
-[data-testid="stAppViewContainer"],
-[data-testid="stMain"] {
-    background-color: #F5F7F1;
-}
-
-[data-testid="stMain"] h1,
-[data-testid="stMain"] h2,
-[data-testid="stMain"] h3,
-[data-testid="stMain"] h4 {
-    color: #173F32 !important;
-}
-
-[data-testid="stMain"] p,
-[data-testid="stMain"] label,
-[data-testid="stMain"] li {
-    color: #344C3E;
-}
-
-[data-testid="stSidebar"] {
-    background-color: #173F32;
-}
-
-[data-testid="stSidebar"] * {
-    color: #FFFFFF !important;
-}
-
-[data-testid="stHeader"] {
-    background-color: #F5F7F1;
-}
-
-.main-title {
-    color: #173F32 !important;
-    font-size: 43px;
-    font-weight: 800;
-    letter-spacing: -1.5px;
-    margin-bottom: 5px;
-}
-
-.subtitle {
-    color: #64766B !important;
-    font-size: 16px;
-    margin-bottom: 25px;
-}
-
-.section-heading {
-    color: #173F32 !important;
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 15px;
-}
-
-.agro-card {
-    background-color: #FFFFFF;
-    border: 1px solid #DFE8DD;
-    border-radius: 16px;
-    padding: 22px;
-    margin-bottom: 15px;
-}
-
-[data-testid="stFileUploader"] {
-    background-color: #FFFFFF;
-    border: 1px dashed #8AA994;
-    border-radius: 14px;
-    padding: 15px;
-}
-
-.stButton > button {
-    background-color: #287A54;
-    color: #FFFFFF !important;
-    border: none;
-    border-radius: 10px;
-    font-weight: 600;
-    min-height: 44px;
-}
-
-.stButton > button:hover {
-    background-color: #173F32;
-    color: #FFFFFF !important;
-}
-
-.stDownloadButton > button {
-    background-color: #173F32;
-    color: #FFFFFF !important;
-    border-radius: 10px;
-    font-weight: 600;
-}
-
-[data-testid="stMetric"] {
-    background-color: #FFFFFF;
-    border: 1px solid #DFE8DD;
-    padding: 16px;
-    border-radius: 13px;
-}
-
-[data-testid="stAlert"] {
-    background-color: #E8EFE6 !important;
-    border-radius: 12px;
-}
-
-[data-testid="stAlert"] * {
-    color: #203A2E !important;
-}
-
-[data-testid="stDataFrame"] {
-    background-color: #FFFFFF;
-    border-radius: 12px;
-}
-
-hr {
-    border-color: #DCE6DA;
-}
-
-.footer {
-    text-align: center;
-    color: #718078;
-    font-size: 12px;
-    padding: 20px;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# =========================================================
-# 3. LOAD AI MODEL
-# =========================================================
-
-@st.cache_resource(show_spinner=False)
-def load_model():
-
-    device = 0 if torch.cuda.is_available() else -1
-
-    classifier = pipeline(
-        task="image-classification",
-        model=MODEL_ID,
-        device=device
-    )
-
-    return classifier
-
-
-# =========================================================
-# 4. DISEASE ADVISORY DATABASE
-# =========================================================
-
-ADVISORY = {
-
-    "early blight": {
-        "description":
-        "Early blight is a fungal disease that commonly produces "
-        "brown lesions with concentric rings on leaves.",
-
-        "actions": [
-            "Remove heavily affected leaves where practical.",
-            "Avoid overhead irrigation.",
-            "Maintain sufficient spacing between plants.",
-            "Improve airflow around the crop.",
-            "Consult an agricultural expert for suitable management."
-        ]
-    },
-
-    "late blight": {
-        "description":
-        "Late blight is a potentially destructive disease that "
-        "can cause rapidly expanding dark lesions.",
-
-        "actions": [
-            "Inspect nearby plants for similar symptoms.",
-            "Remove severely infected plant material safely.",
-            "Avoid prolonged leaf wetness.",
-            "Maintain good field sanitation.",
-            "Seek prompt agricultural extension advice."
-        ]
-    },
-
-    "bacterial spot": {
-        "description":
-        "Bacterial spot may cause dark lesions on leaves, stems "
-        "and fruits.",
-
-        "actions": [
-            "Avoid handling plants when leaves are wet.",
-            "Remove severely affected plant material.",
-            "Disinfect tools between plants.",
-            "Use healthy planting material.",
-            "Monitor neighbouring plants."
-        ]
-    },
-
-    "powdery mildew": {
-        "description":
-        "Powdery mildew is a fungal disease characterised by "
-        "white powder-like growth on plant surfaces.",
-
-        "actions": [
-            "Improve air circulation.",
-            "Remove severely affected leaves.",
-            "Avoid excessive nitrogen fertilisation.",
-            "Monitor disease spread.",
-            "Seek crop-specific management guidance."
-        ]
-    },
-
-    "rust": {
-        "description":
-        "Rust is a fungal disease that can produce orange, "
-        "yellow or brown pustules on leaf surfaces.",
-
-        "actions": [
-            "Inspect both sides of leaves.",
-            "Remove severely infected leaves.",
-            "Improve plant spacing.",
-            "Monitor nearby plants.",
-            "Seek local crop protection advice."
-        ]
-    },
-
-    "black rot": {
-        "description":
-        "Black rot is a plant disease associated with dark "
-        "lesions and tissue damage.",
-
-        "actions": [
-            "Remove infected plant debris.",
-            "Use healthy planting material.",
-            "Avoid prolonged leaf wetness.",
-            "Monitor surrounding plants.",
-            "Consult a crop specialist."
-        ]
-    },
-
-    "leaf mold": {
-        "description":
-        "Leaf mold is commonly associated with fungal growth "
-        "and discolouration on leaf surfaces.",
-
-        "actions": [
-            "Improve greenhouse or field ventilation.",
-            "Avoid excessive moisture.",
-            "Remove severely affected leaves.",
-            "Monitor humidity conditions."
-        ]
-    },
-
-    "septoria leaf spot": {
-        "description":
-        "Septoria leaf spot produces small circular lesions "
-        "that may develop darker margins.",
-
-        "actions": [
-            "Remove infected lower leaves.",
-            "Avoid overhead watering.",
-            "Clear infected plant debris.",
-            "Maintain adequate plant spacing."
-        ]
-    }
-}
-
-
-HEALTHY_ADVISORY = {
-    "description":
-    "The uploaded leaf has been classified as healthy by the AI model.",
-
-    "actions": [
-        "Continue regular plant monitoring.",
-        "Maintain balanced irrigation.",
-        "Provide appropriate plant nutrition.",
-        "Inspect crops regularly for new symptoms."
-    ]
-}
-
-
-DEFAULT_ADVISORY = {
-    "description":
-    "The AI model has identified a possible plant health "
-    "condition. Additional visual inspection is recommended.",
-
-    "actions": [
-        "Inspect both sides of the affected leaves.",
-        "Observe whether symptoms are spreading.",
-        "Maintain suitable irrigation and plant spacing.",
-        "Remove severely damaged plant material where appropriate.",
-        "Consult a local agricultural expert before treatment."
-    ]
-}
-
-
-# =========================================================
-# 5. HELPER FUNCTIONS
-# =========================================================
-
-def parse_prediction(label):
-
-    parts = label.split("___", 1)
-
-    if len(parts) == 2:
-
-        crop = parts[0].replace("_", " ")
-        condition = parts[1].replace("_", " ")
-
-    else:
-
-        crop = "Unknown crop"
-        condition = label.replace("_", " ")
-
-    return crop.title(), condition.title()
-
-
-def get_advisory(condition):
-
-    condition_lower = condition.lower()
-
-    if "healthy" in condition_lower:
-        return HEALTHY_ADVISORY
-
-    for disease, advice in ADVISORY.items():
-
-        if disease in condition_lower:
-            return advice
-
-    return DEFAULT_ADVISORY
-
-
-# =========================================================
-# 6. MYMEMORY TRANSLATION WITH CACHING
-# =========================================================
-
-@st.cache_data(ttl=86400, show_spinner=False)
-def translate_advisory(description, actions, language):
-
-    language_codes = {
-        "English": "en",
-        "Hindi": "hi",
-        "Kannada": "kn"
-    }
-
-    if language == "English":
-        return description, list(actions)
-
-    target = language_codes[language]
-
-    translator = MyMemoryTranslator(
-        source="en",
-        target=target
-    )
-
-    texts = [description] + list(actions)
-
-    translated = translator.translate_batch(texts)
-
-    if not translated or len(translated) != len(texts):
-        raise ValueError("Translation was incomplete.")
-
-    translated_description = translated[0]
-    translated_actions = translated[1:]
-
-    return translated_description, translated_actions
-
-
-# =========================================================
-# 7. GENERATE DIAGNOSIS REPORT
-# =========================================================
-
-def create_report(crop, condition, confidence, advice):
-
-    report = f"""
-AGROVISION AI
-PLANT HEALTH DIAGNOSIS REPORT
-
-Date:
-{datetime.now().strftime("%d-%m-%Y %H:%M")}
-
--------------------------------------
-
-IDENTIFICATION
-
-Crop: {crop}
-
-Predicted condition: {condition}
-
-Model confidence: {confidence:.2f}%
-
--------------------------------------
-
-DESCRIPTION
-
-{advice["description"]}
-
--------------------------------------
-
-GENERAL FARMER ADVISORY
-
-"""
-
-    for item in advice["actions"]:
-        report += "\n- " + item
-
-    report += """
-
--------------------------------------
-
-IMPORTANT DISCLAIMER
-
-This report is generated by an AI image classification
-system. It is intended for preliminary screening only.
-
-Model confidence is not a guarantee of diagnostic accuracy.
-Plant diseases may have similar visual symptoms.
-
-Consult a qualified agricultural expert before making
-plant treatment decisions.
-"""
-
-    return report
-
-
-# =========================================================
-# 8. SESSION STATE
-# =========================================================
-
-if "history" not in st.session_state:
-    st.session_state.history = []
-
-if "diagnosis" not in st.session_state:
-    st.session_state.diagnosis = None
-
-
-# =========================================================
-# 9. SIDEBAR
-# =========================================================
-
-with st.sidebar:
-
-    st.markdown("# 🌿 AgroVision AI")
-
-    st.caption("Intelligent Crop Health Monitoring")
-
-    st.markdown("---")
-
-    page = st.radio(
-        "NAVIGATION",
-        [
-            "Disease Detection",
-            "Scan History",
-            "About the Project"
-        ]
-    )
-
-    st.markdown("---")
-
-    st.markdown("### SYSTEM INFORMATION")
-
-    st.caption("Architecture: MobileNetV2")
-    st.caption("Classification categories: 38")
-    st.caption("Crop types: 14")
-
-    st.markdown("---")
-
-    st.caption("Academic PBL Prototype")
-
-
-# =========================================================
-# 10. MAIN HEADER
-# =========================================================
-
-st.markdown(
-    '<div class="main-title">AgroVision AI</div>',
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    '<div class="subtitle">'
-    'AI-powered plant disease identification and farmer advisory system'
-    '</div>',
-    unsafe_allow_html=True
-)
-
-st.divider()
-
-
-# =========================================================
-# 11. DISEASE DETECTION
-# =========================================================
-
-if page == "Disease Detection":
-
-    left, right = st.columns(
-        [1, 1.3],
-        gap="large"
-    )
-
-    with left:
-
-        st.markdown(
-            '<div class="section-heading">'
-            '🌱 Upload Leaf Image'
-            '</div>',
-            unsafe_allow_html=True
-        )
-
-        uploaded_file = st.file_uploader(
-            "Choose a clear plant leaf photograph",
-            type=["jpg", "jpeg", "png"],
-            help="Upload one clear leaf image at a time."
-        )
-
-        image = None
-
-        if uploaded_file is not None:
-
-            try:
-
-                image = Image.open(uploaded_file).convert("RGB")
-
-                st.image(
-                    image,
-                    caption="Uploaded plant leaf",
-                    width="stretch"
-                )
-
-            except Exception:
-
-                st.error("Unable to read this image.")
-
-        analyse = st.button(
-            "🔍 Analyse Plant",
-            type="primary",
-            width="stretch",
-            disabled=image is None
-        )
-
-        st.caption(
-            "For better results, upload a clear, well-lit "
-            "image of a single leaf."
-        )
-
-    # RUN PREDICTION
-
-    if analyse and image is not None:
-
-        try:
-
-            with st.spinner(
-                "Loading AI model and analysing leaf..."
-            ):
-
-                classifier = load_model()
-
-                predictions = classifier(
-                    image,
-                    top_k=3
-                )
-
-            best = predictions[0]
-
-            crop, condition = parse_prediction(best["label"])
-
-            confidence = best["score"] * 100
-
-            advice = get_advisory(condition)
-
-            st.session_state.diagnosis = {
-                "crop": crop,
-                "condition": condition,
-                "confidence": confidence,
-                "predictions": predictions,
-                "advice": advice
-            }
-
-            st.session_state.history.append({
-                "Date": datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
-                "Crop": crop,
-                "Condition": condition,
-                "Confidence (%)": round(confidence, 2)
-            })
-
-        except Exception as error:
-
-            st.error("Unable to analyse this image.")
-            st.exception(error)
-
-    # DISPLAY DIAGNOSIS
-
-    with right:
-
-        st.markdown(
-            '<div class="section-heading">'
-            '🧠 AI Diagnosis'
-            '</div>',
-            unsafe_allow_html=True
-        )
-
-        result = st.session_state.diagnosis
-
-        if result is None:
-
-            st.info(
-                "Upload a leaf image and click Analyse Plant "
-                "to view the AI diagnosis."
-            )
-
-        else:
-
-            crop = result["crop"]
-            condition = result["condition"]
-            confidence = result["confidence"]
-            predictions = result["predictions"]
-            advice = result["advice"]
-
-            st.success("Image analysis completed.")
-
-            metric1, metric2 = st.columns(2)
-
-            metric1.metric(
-                "Identified Crop",
-                crop
-            )
-
-            metric2.metric(
-                "Model Confidence",
-                f"{confidence:.1f}%"
-            )
-
-            st.markdown("### Detected Condition")
-
-            st.markdown(f"## {condition}")
-
-            if confidence < CONFIDENCE_THRESHOLD:
-
-                st.warning(
-                    "Low confidence prediction. Upload a clearer "
-                    "photograph or seek expert confirmation."
-                )
-
-            else:
-
-                st.success(
-                    "Prediction confidence is above the "
-                    "configured screening threshold."
-                )
-
-            # CONFIDENCE GAUGE
-
-            fig = go.Figure(
-                go.Indicator(
-                    mode="gauge+number",
-                    value=confidence,
-                    number={"suffix": "%"},
-                    title={"text": "Model Confidence"},
-                    gauge={
-                        "axis": {"range": [0, 100]},
-                        "bar": {"color": "#287A54"},
-                        "steps": [
-                            {
-                                "range": [0, 50],
-                                "color": "#F5D9D2"
-                            },
-                            {
-                                "range": [50, 75],
-                                "color": "#F4E8BD"
-                            },
-                            {
-                                "range": [75, 100],
-                                "color": "#DCEBDD"
-                            }
-                        ]
-                    }
-                )
-            )
-
-            fig.update_layout(
-                height=260,
-                paper_bgcolor="#F5F7F1",
-                plot_bgcolor="#F5F7F1",
-                font_color="#173F32",
-                margin=dict(
-                    t=45,
-                    b=10,
-                    l=25,
-                    r=25
-                )
-            )
-
-            st.plotly_chart(
-                fig,
-                width="stretch"
-            )
-
-            # TOP THREE PREDICTIONS
-
-            st.markdown("### Alternative Predictions")
-
-            prediction_data = []
-
-            for prediction in predictions:
-
-                predicted_crop, predicted_condition = (
-                    parse_prediction(prediction["label"])
-                )
-
-                prediction_data.append({
-                    "Crop": predicted_crop,
-                    "Condition": predicted_condition,
-                    "Confidence (%)": round(
-                        prediction["score"] * 100,
-                        2
-                    )
-                })
-
-            prediction_df = pd.DataFrame(prediction_data)
-
-            st.dataframe(
-                prediction_df,
-                width="stretch",
-                hide_index=True
-            )
-
-            # =========================================
-            # FARMER ADVISORY AND TRANSLATION
-            # =========================================
-
-            st.divider()
-
-            st.markdown("### 🌾 Farmer Advisory")
-
-            language = st.selectbox(
-                "Select your preferred language",
-                ["English", "Hindi", "Kannada"],
-                key="advisory_language"
-            )
-
-            try:
-
-                with st.spinner(
-                    f"Preparing advisory in {language}..."
-                ):
-
-                    translated_description, translated_actions = (
-                        translate_advisory(
-                            advice["description"],
-                            tuple(advice["actions"]),
-                            language
-                        )
-                    )
-
-                st.success(
-                    f"Advisory available in {language}"
-                )
-
-                st.markdown("#### Description")
-
-                st.write(translated_description)
-
-                st.markdown("#### Recommended Actions")
-
-                for item in translated_actions:
-                    st.markdown(f"- {item}")
-
-            except Exception as error:
-
-                st.error(
-                    "Translation service is temporarily unavailable."
-                )
-
-                st.caption(
-                    "The original English advisory remains available. "
-                    "Please try again later."
-                )
-
-                with st.expander("Technical details"):
-                    st.code(str(error))
-
-            # DOWNLOAD REPORT
-
-            st.divider()
-
-            report = create_report(
-                crop,
-                condition,
-                confidence,
-                advice
-            )
-
-            st.download_button(
-                "⬇️ Download Diagnosis Report",
-                data=report,
-                file_name="AgroVision_Diagnosis_Report.txt",
-                mime="text/plain",
-                width="stretch"
-            )
-
-
-# =========================================================
-# 12. SCAN HISTORY
-# =========================================================
-
-elif page == "Scan History":
-
-    st.markdown("## 📊 Scan History")
-
-    if not st.session_state.history:
-
-        st.info(
-            "No scans have been recorded in this session yet."
-        )
-
-    else:
-
-        history_df = pd.DataFrame(
-            st.session_state.history
-        )
-
-        st.dataframe(
-            history_df.iloc[::-1],
-            width="stretch",
-            hide_index=True
-        )
-
-        col1, col2 = st.columns(2)
-
-        col1.metric(
-            "Total Scans",
-            len(history_df)
-        )
-
-        col2.metric(
-            "Unique Crops",
-            history_df["Crop"].nunique()
-        )
-
-        st.download_button(
-            "⬇️ Export Scan History",
-            data=history_df.to_csv(index=False),
-            file_name="AgroVision_Scan_History.csv",
-            mime="text/csv",
-            width="stretch"
-        )
-
-        if st.button("Clear Scan History"):
-
-            st.session_state.history = []
-            st.session_state.diagnosis = None
-
-            st.rerun()
-
-
-# =========================================================
-# 13. ABOUT THE PROJECT
-# =========================================================
-
-elif page == "About the Project":
-
-    st.markdown("## 🌿 About AgroVision AI")
-
-    st.write("""
-    AgroVision AI is an artificial intelligence-based plant
-    disease identification and farmer advisory platform.
-
-    The application uses a MobileNetV2 image classification
-    model to analyse uploaded leaf photographs and identify
-    possible plant health conditions.
-    """)
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("Classification Categories", "38")
-    col2.metric("Crop Types", "14")
-    col3.metric("AI Architecture", "MobileNetV2")
-
-    st.divider()
-
-    st.markdown("### Core Features")
-
-    st.markdown("""
-    - AI-based plant disease identification
-    - Top-three prediction results
-    - Model confidence visualisation
-    - Crop identification
-    - Farmer advisory recommendations
-    - English, Hindi and Kannada translation
-    - Downloadable diagnosis reports
-    - Scan history and CSV export
-    """)
-
-    st.divider()
-
-    st.markdown("### Technology Stack")
-
-    st.write("""
-    Python, PyTorch, MobileNetV2, Hugging Face Transformers,
-    Streamlit, Plotly, Pandas and Deep Translator.
-    """)
-
-    st.markdown("### Model Information")
-
-    st.write(
-        "Model: neghani/plantvillage-mobilenetv2"
-    )
-
-    st.markdown(
-        "[View model documentation](https://huggingface.co/"
-        "neghani/plantvillage-mobilenetv2)"
-    )
-
-    st.warning("""
-    This is an academic research prototype.
-    The model uses PlantVillage categories and may not
-    generalise reliably to real-world field photographs.
-    AI predictions are not confirmed diagnoses.
-    Consult agricultural experts before treatment decisions.
-    """)
-
-
-# =========================================================
-# 14. FOOTER
-# =========================================================
-
-st.divider()
-
-st.markdown(
-    """
-    <div class="footer">
-        🌿 AgroVision AI |
-        Intelligent Crop Health Monitoring |
-        Academic PBL Prototype
-    </div>
-    """,
-    unsafe_allow_html=True
-)
